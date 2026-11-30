@@ -85,7 +85,8 @@ When settings need to diverge by identity, **do not gate on a profile string** �
 │   ├── darwin/
 │   │   └── personal.nix          # IDENTITY, nix-darwin side — Homebrew casks, the Dock
 │   └── nixos/
-│       └── base.nix              # Shared base for every Pi host (mainline kernel, ZFS off, stateVersion)
+│       ├── base.nix              # Every NixOS host: neovim/tmux, flakes, default stateVersion
+│       └── pi.nix                # base + Pi policy (mainline kernel, ZFS off); every Pi imports it
 ├── modules/                      # MECHANISM — how each tool is configured
 │   ├── options.nix               # The `my.*` capability options (both systems)
 │   ├── darwin/                   # nix-darwin modules (homebrew, launch-agents)
@@ -314,7 +315,7 @@ Note that `make fmt-check` derives its file lists from `git ls-files`, so a new 
 
 ## NixOS Pi Hosts
 
-Three `nixosConfigurations` live in `hosts/nixos/`, all `aarch64-linux`: `hub` (the always-on Pi 4, general building hub), `airgap` (the airgapped Yubikey Pi Zero 2W), and `uptime` (the uptime-kuma Pi Zero 2W). Each is a **directory** — `default.nix` states the host, `configuration.nix` is that machine's own NixOS module. `hosts/nixos/` contains nothing else; the two things every Pi shares moved to their taxonomy layers: `roles/nixos/base.nix` (policy — imported by all three) and `modules/nixos/gpg-yubikey.nix` (mechanism — imported by `hub` and `airgap` only).
+Three `nixosConfigurations` live in `hosts/nixos/`, all `aarch64-linux`: `hub` (the always-on Pi 4, general building hub), `airgap` (the airgapped Yubikey Pi Zero 2W), and `uptime` (the uptime-kuma Pi Zero 2W). Each is a **directory** — `default.nix` states the host, `configuration.nix` is that machine's own NixOS module. `hosts/nixos/` contains nothing else; the two things every Pi shares moved to their taxonomy layers: `roles/nixos/pi.nix` (policy — imported by all three, and importing `roles/nixos/base.nix`) and `modules/nixos/gpg-yubikey.nix` (mechanism — imported by `hub` and `airgap` only).
 
 | Task                        | Command                                       | Run from |
 | --------------------------- | --------------------------------------------- | -------- |
@@ -347,7 +348,7 @@ Enabling `uboot` papers over it; dropping `nixos-hardware` is the actual fix, an
 
 `hosts/nixos/hub/configuration.nix` is the exception and is correct as written: it is installed in place and rebuilt with `nixos-rebuild switch`, so the sd-image module is never in play. Do not "fix" the asymmetry, and do not use it as the template for a new image-built host.
 
-`roles/nixos/base.nix` also sets `boot.supportedFilesystems.zfs = lib.mkForce false`. This is load-bearing, not cosmetic — the sd-image default pulls ZFS in and it will not build for the aarch64 image.
+`roles/nixos/pi.nix` also sets `boot.supportedFilesystems.zfs = lib.mkForce false`. This is load-bearing, not cosmetic — the sd-image default pulls ZFS in and it will not build for the aarch64 image.
 
 ### A Pi Zero cannot rebuild itself
 

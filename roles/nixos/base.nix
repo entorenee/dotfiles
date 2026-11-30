@@ -3,19 +3,14 @@
   pkgs,
   ...
 }: {
-  # sd-image-aarch64.nix enables ZFS through the default supportedFilesystems,
-  # and it will not build for the aarch64 image. Every host under hosts/nixos/
-  # is a Pi, so force it off here rather than repeating it per host.
-  boot.supportedFilesystems.zfs = lib.mkForce false;
-
-  # nixos-hardware's Pi profiles default to Raspberry Pi's vendor kernel, which
-  # nothing publishes to cache.nixos.org (no Hydra jobset: nixos-hardware#854),
-  # so it costs an 8+ hour on-device compile. Mainline is cached and enough for
-  # these headless boards. Plain definition, so it beats the profile's mkDefault.
-  # Kernel changes need `nixos-rebuild boot` + reboot, not switch -- see CLAUDE.md.
-  boot.kernelPackages = pkgs.linuxPackages;
+  # What every NixOS host is, whatever the hardware. Board-specific policy lives
+  # in a role that imports this one (roles/nixos/pi.nix for the Raspberry Pis).
 
   environment.systemPackages = with pkgs; [neovim tmux];
 
-  system.stateVersion = "26.05";
+  nix.settings.experimental-features = ["nix-command" "flakes"];
+
+  # The release the machine was first installed with, so a host installed later
+  # overrides it from its own configuration.nix.
+  system.stateVersion = lib.mkDefault "26.05";
 }

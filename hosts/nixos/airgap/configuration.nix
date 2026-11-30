@@ -35,7 +35,7 @@ in {
     # installs no kernel unless hardware.raspberry-pi.firmware.uboot.enable is
     # also set, which boots to 7 LED flashes. See CLAUDE.md.
     "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
-    ../../../roles/nixos/base.nix
+    ../../../roles/nixos/pi.nix
     ../../../modules/nixos/gpg-yubikey.nix
   ];
 
