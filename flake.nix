@@ -143,6 +143,7 @@
       hub = mkNixosHost ./hosts/nixos/hub;
       airgap = mkNixosHost ./hosts/nixos/airgap;
       uptime = mkNixosHost ./hosts/nixos/uptime;
+      alice-liddell = mkNixosHost ./hosts/nixos/alice-liddell;
     };
 
     # `nix fmt` formats the tree. alejandra rather than nixfmt-rfc-style because

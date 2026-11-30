@@ -27,9 +27,9 @@
 
         `true` deploys the config via `config.lib.file.mkOutOfStoreSymlink`,
         so editing the repo file takes effect without a rebuild. `false`
-        (every Pi) deploys a plain store copy instead, since a Pi's checkout
-        may not exist, or may not have been cloned yet, when home-manager
-        activates.
+        (the NixOS default, so every Pi) deploys a plain store copy instead,
+        since a Pi's checkout may not exist, or may not have been cloned yet,
+        when home-manager activates. A NixOS workstation sets it back to true.
 
         Transitional: once out-of-store symlinks are retired everywhere, this
         collapses to a constant and gets deleted. Do not grow it into a
