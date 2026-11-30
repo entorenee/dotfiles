@@ -1,5 +1,5 @@
 ---
-description: Close out a session so a cold session can pick the work up — refresh the plan's status block from live state and point memory at it.
+description: Close out a session so a cold session can pick the work up — record live state in bd when the session is beads-primed, otherwise refresh the plan's status block and point memory at it.
 argument-hint:
   [optional — e.g. "skip memory" or the plan path if there are several]
 ---
@@ -15,6 +15,10 @@ state of this piece of work**. Don't duplicate between them.
 
 ## 1. Find the handoff file
 
+- If this session started with `bd prime` context (a "Beads Workflow Context" block), the handoff
+  goes in bd, not in a file. Run Step 2, then follow **Beads-primed sessions** below instead of
+  Steps 3–5. The prime hook already decides which sessions get that context, so don't re-check the
+  trial arms here.
 - If this session worked from a plan or design doc in `$ARTIFACTS/plans/` (or a path given as the
   argument), that is the file.
 - If the work spans sessions but has no doc yet, create
@@ -50,12 +54,25 @@ Then bring the rest of the doc into line in place. Mark finished phases `DONE, <
 
 ## 4. Point memory at it
 
-Make sure one memory entry links to the handoff file's absolute path. Update the existing entry for
+Skip this step in a beads-primed session. Otherwise, make sure one memory entry links to the handoff file's absolute path. Update the existing entry for
 this area rather than adding a new one. Durable lessons go to `/reflect`, not here.
 
 ## 5. Report
 
 Give the file's absolute path, the open items for next time in 3–5 bullets, and anything the user
 has to do or decide before resuming. Keep it short: they're leaving.
+
+## Beads-primed sessions
+
+A cold session resumes from `bd ready` and `bd show`, so state written anywhere else is read by
+nobody.
+
+- Put the four parts of Step 3 into `bd update <in-progress id> --notes "..."`. If no issue is in
+  progress for this work, create one first.
+- `bd close` each phase finished this session, with its commit hash in `--reason`. A phase the user
+  has not committed stays open, with what is uncommitted in its notes.
+- Write no plan status block and edit no memory file. If the plan already has a status block from
+  before beads, replace it with one line naming the bd issue ID, so it can't go stale.
+- Report the issue IDs instead of a file path, plus the Step 5 bullets.
 
 Do not run `git add` or `git commit`.
