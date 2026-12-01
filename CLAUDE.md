@@ -53,7 +53,10 @@ When settings need to diverge by identity, **do not gate on a profile string** �
 ├── overlays/                     # one file per overlay; hosts opt into the ones they need
 ├── lib/                          # mkDarwinHost / mkHomeHost / mkNixosHost, one file each
 ├── hosts/                        # INSTANTIATION — one file (or directory) per machine, keyed by hostname
-│   ├── nixos/                    # The three Raspberry Pi hosts, one directory each
+│   ├── nixos/                    # NixOS hosts, one directory each
+│   │   ├── alice-liddell/        # GNOME workstation (Dell Optiplex, x86_64)
+│   │   │   ├── default.nix
+│   │   │   ├── configuration.nix, hardware-configuration.nix, home.nix
 │   │   ├── hub/                  # Building hub (Pi 4, always-on) — the one Pi with home-manager
 │   │   │   ├── default.nix       # {system, nixosImports, username?, homeImports?}
 │   │   │   └── configuration.nix
@@ -86,7 +89,8 @@ When settings need to diverge by identity, **do not gate on a profile string** �
 │   │   └── personal.nix          # IDENTITY, nix-darwin side — Homebrew casks, the Dock
 │   └── nixos/
 │       ├── base.nix              # Every NixOS host: neovim/tmux, flakes, default stateVersion
-│       └── pi.nix                # base + Pi policy (mainline kernel, ZFS off); every Pi imports it
+│       ├── pi.nix                # base + Pi policy (mainline kernel, ZFS off); every Pi imports it
+│       └── desktop.nix           # base + graphical workstation (GNOME, pipewire, pcscd)
 ├── modules/                      # MECHANISM — how each tool is configured
 │   ├── options.nix               # The `my.*` capability options (both systems)
 │   ├── darwin/                   # nix-darwin modules (homebrew, launch-agents)
@@ -102,7 +106,7 @@ When settings need to diverge by identity, **do not gate on a profile string** �
 
 ### Adding a home-manager module
 
-`modules/home/<tool>/` defines _how_ a tool is configured and says nothing about who wants it. A module is not live until a role imports it — add it to exactly one of `roles/home/{minimal,base,cli,gui}.nix`, which stack (`gui` → `cli` → `base` → `minimal`). **Which hosts a tier reaches — corrected 2026-08-21, this said "every current machine takes `gui`":** the three desktops take `gui`, `hub` takes `cli` (`hosts/nixos/hub/default.nix:7`), and `uptime` takes `minimal` (`hosts/nixos/uptime/default.nix:9`). So a module added to `gui` reaches the desktops only. Pick the _lowest_ tier that is honest: `minimal` is the floor, and the host that actually binds it is **`uptime`** — a 512MB Zero 2W with no `~/dotfiles` checkout, so nothing there may assume memory headroom or a local checkout. The no-network clause is kept as deliberate conservatism for a future headless host, **not** because `airgap` requires it: `airgap` has no home-manager at all (`hosts/nixos/airgap/default.nix` declares no `username` and no `homeImports`), so it never evaluates `minimal.nix`. The old wording cited it anyway, which sent anyone auditing this tier to test the wrong property. See `CONVENTIONS.md` for the per-tier table and the "compose downward, don't subtract" rule. The `personal*` files in the same directory are _identity_ roles, not tiers — they don't stack, and a module belongs there only if one job wants it rather than a class of machine (see "Identity roles live in `roles/`" below).
+`modules/home/<tool>/` defines _how_ a tool is configured and says nothing about who wants it. A module is not live until a role imports it — add it to exactly one of `roles/home/{minimal,base,cli,gui}.nix`, which stack (`gui` → `cli` → `base` → `minimal`). **Which hosts a tier reaches — corrected 2026-08-21, this said "every current machine takes `gui`":** the four desktops (`fw-skyler`, `lyra-silvertongue`, `hester-prynne`, `alice-liddell`) take `gui`, `hub` takes `cli` (`hosts/nixos/hub/default.nix:7`), and `uptime` takes `minimal` (`hosts/nixos/uptime/default.nix:9`). So a module added to `gui` reaches the desktops only. Pick the _lowest_ tier that is honest: `minimal` is the floor, and the host that actually binds it is **`uptime`** — a 512MB Zero 2W with no `~/dotfiles` checkout, so nothing there may assume memory headroom or a local checkout. The no-network clause is kept as deliberate conservatism for a future headless host, **not** because `airgap` requires it: `airgap` has no home-manager at all (`hosts/nixos/airgap/default.nix` declares no `username` and no `homeImports`), so it never evaluates `minimal.nix`. The old wording cited it anyway, which sent anyone auditing this tier to test the wrong property. See `CONVENTIONS.md` for the per-tier table and the "compose downward, don't subtract" rule. The `personal*` files in the same directory are _identity_ roles, not tiers — they don't stack, and a module belongs there only if one job wants it rather than a class of machine (see "Identity roles live in `roles/`" below).
 
 Divergence follows a three-way rule:
 
@@ -124,7 +128,7 @@ Package-level overrides (pin a version, patch a `.desktop` file, override a buil
 
 **Stock Nix fetches every locked flake input eagerly, before it knows which outputs actually use them.** So an input whose fetch needs credentials — a `git+ssh://` private repo — makes _every_ host authenticate just to evaluate, including hosts that never reference it. Gating the consumer behind `lib.mkIf`, a `my.*` option, or a role import does not help; the fetch happens before any of that is reached.
 
-This is easy to miss on the desktops, which run Determinate Nix with lazy trees and therefore skip unused inputs. The Pi hosts run stock Nix and do not. It is what made `make hub-switch` fail on `private-assets` — a font repo `hub` never reads, since `modules/home/fonts` is only imported by `roles/home/gui.nix` and `hub` takes `cli.nix`.
+This is easy to miss on the desktops, which run Determinate Nix with lazy trees and therefore skip unused inputs. The Pi hosts run stock Nix and do not, so `hub` would have to authenticate for the private font repo even though it never reads it — `modules/home/fonts` is only imported by `roles/home/gui.nix`, and `hub` takes `cli.nix`.
 
 **Fetch it in the module that consumes it instead**, with `builtins.fetchGit` pinned to an explicit `rev` (`modules/home/fonts/default.nix` is the worked example). That makes the fetch a thunk only the importing hosts force. Use `builtins.fetchGit`, not a fixed-output `pkgs.fetchgit`: the former runs in the evaluator as the invoking user and can reach the agent holding the Yubikey, while an FOD builds as `nixbld` and has no SSH access at all. A pinned rev resolves offline from `~/.cache/nix/gitv3`, so this costs an authentication only on a cold cache, not per rebuild.
 
@@ -176,7 +180,7 @@ Role/host ordering in merged lists is not stable — `roles/` and `hosts/` defin
 
 ## Management Commands
 
-- **Rebuild and switch:** `make rebuild` — auto-detects Darwin vs Linux and picks the flake attribute from the machine's hostname (`hostname -s`). **Darwin and `hester-prynne` only:** its Linux branch takes the standalone home-manager path, so on a NixOS host it fails with `does not provide attribute homeConfigurations."<host>"`. Use `make hub-switch` on the hub — see "NixOS Pi Hosts" below.
+- **Rebuild and switch:** `make rebuild` — picks the flake attribute from the machine's hostname (`hostname -s`) and dispatches on platform: `darwin-rebuild` on Darwin, `nixos-rebuild` where `/etc/NIXOS` exists (`alice-liddell`, `hub`), standalone home-manager on any other Linux (`hester-prynne`). `generations`, `switch-gen` and `cleanup` dispatch the same way. The Pi Zeros cannot rebuild themselves — see "NixOS Hosts" below.
 - **Host selection:** flake outputs are keyed by hostname (`fw-skyler`, `lyra-silvertongue`, `hester-prynne`). Each `hosts/{darwin,home}/<hostname>` states `{username, system, homeImports, darwinImports ? [], overlays ? []}`; `homeImports` is one ordered list naming the tier role plus any identity or host-specific modules, and `darwinImports` is its nix-darwin counterpart (see "Identity roles live in `roles/`" below).
 
 ### Testing a branch from a worktree
@@ -243,7 +247,7 @@ The chicken-and-egg case — a machine whose `HostName` is unset cannot `make re
 sudo scutil --set HostName <attr-name>
 ```
 
-The three Pi hosts already set `networking.hostName` in their `configuration.nix`. `hester-prynne` is standalone home-manager with no NixOS module, so it has nothing to set this from and depends on the OS being named correctly.
+Every NixOS host sets `networking.hostName` in its `configuration.nix`. `hester-prynne` is standalone home-manager with no NixOS module, so it has nothing to set this from and depends on the OS being named correctly.
 
 ### macOS GUI apps: `copyApps` is off on purpose
 
@@ -309,26 +313,28 @@ It checks the **worktree** copy of each staged file, not the staged blob. The tw
 
 `.github/workflows/check.yml` has two jobs. `check` runs `nix develop --command make check`, which is the only place `statix`/`deadnix`/`actionlint` run outside a dev shell. `eval` builds no closure — it takes the `toplevel.drvPath` of `hub`, `airgap` and `uptime`.
 
-**It does not validate `fw-skyler`, `lyra-silvertongue` or `hester-prynne`, and must not be described as validating every host.** All three take `roles/home/gui.nix` → `modules/home/fonts`, whose `builtins.fetchGit` against the private assets repo is forced during evaluation and needs SSH credentials no runner has. Closing that gap means putting a read-only deploy key in Actions secrets plus an `ssh-agent` step — a separate decision, deliberately not taken here.
+**It does not validate `fw-skyler`, `lyra-silvertongue`, `hester-prynne` or `alice-liddell`, and must not be described as validating every host.** All four take `roles/home/gui.nix` → `modules/home/fonts`, whose `builtins.fetchGit` against the private assets repo is forced during evaluation and needs SSH credentials no runner has. Closing that gap means putting a read-only deploy key in Actions secrets plus an `ssh-agent` step — a separate decision, deliberately not taken here.
 
 Note that `make fmt-check` derives its file lists from `git ls-files`, so a new untracked file is invisible to it. `actionlint` is the exception: it scans `.github/workflows/` on disk, so it lints a workflow before it is tracked.
 
-## NixOS Pi Hosts
+## NixOS Hosts
 
-Three `nixosConfigurations` live in `hosts/nixos/`, all `aarch64-linux`: `hub` (the always-on Pi 4, general building hub), `airgap` (the airgapped Yubikey Pi Zero 2W), and `uptime` (the uptime-kuma Pi Zero 2W). Each is a **directory** — `default.nix` states the host, `configuration.nix` is that machine's own NixOS module. `hosts/nixos/` contains nothing else; the two things every Pi shares moved to their taxonomy layers: `roles/nixos/pi.nix` (policy — imported by all three, and importing `roles/nixos/base.nix`) and `modules/nixos/gpg-yubikey.nix` (mechanism — imported by `hub` and `airgap` only).
+Four `nixosConfigurations` live in `hosts/nixos/`. `alice-liddell` is an `x86_64-linux` GNOME workstation (Dell Optiplex) that imports `roles/nixos/desktop.nix`. The other three are `aarch64-linux` Pis: `hub` (the always-on Pi 4, general building hub), `airgap` (the airgapped Yubikey Pi Zero 2W), and `uptime` (the uptime-kuma Pi Zero 2W). Each is a **directory** — `default.nix` states the host, `configuration.nix` is that machine's own NixOS module. What hosts share lives in its taxonomy layer: `roles/nixos/base.nix` (every NixOS host, via `pi.nix` or `desktop.nix`), `roles/nixos/pi.nix` (policy — imported by all three Pis), and `modules/nixos/gpg-yubikey.nix` (mechanism — imported by `hub` and `airgap` only).
 
 | Task                        | Command                                       | Run from |
 | --------------------------- | --------------------------------------------- | -------- |
 | Build the airgap Zero image | `make airgap-image`                           | hub      |
 | Build the uptime image      | `make uptime-image`                           | hub      |
 | Deploy to the uptime Zero   | `make uptime-switch` (override `UPTIME_HOST`) | hub      |
-| Rebuild the hub itself      | `make hub-switch`                             | hub      |
+| Rebuild the hub itself      | `make rebuild`                                | hub      |
 
-### A Pi host states the same kind of attrset the Macs do
+`alice-liddell` rebuilds itself with `make rebuild`, like the other desktops.
 
-`hosts/nixos/<name>/default.nix` states `{system, nixosImports, username ? null, homeImports ? []}`, and `flake.nix` instantiates it with a single `mkNixosHost ./hosts/nixos/<name>` — no positional arguments, matching `mkDarwinHost`/`mkHomeHost`. `nixosImports` carries that machine's `./configuration.nix` — **and in practice nothing else: all three hosts declare exactly `nixosImports = [./configuration.nix];`, and the `roles/nixos/` and `modules/nixos/` imports sit inside each `configuration.nix` rather than on the host attrset.** `homeImports` names the tier role directly: `lib/nixos.nix` no longer hardcodes `roles/home/cli.nix`, exactly as `flake.nix` stopped hardcoding `roles/home/gui.nix` for the Macs. A host declares what it is.
+### A NixOS host states the same kind of attrset the Macs do
 
-Home-manager status per Pi — a decided question, not a pending one:
+`hosts/nixos/<name>/default.nix` states `{system, nixosImports, username ? null, homeImports ? []}`, and `flake.nix` instantiates it with a single `mkNixosHost ./hosts/nixos/<name>` — no positional arguments, matching `mkDarwinHost`/`mkHomeHost`. `nixosImports` carries that machine's `./configuration.nix` — **and in practice nothing else: all four hosts declare exactly `nixosImports = [./configuration.nix];`, and the `roles/nixos/` and `modules/nixos/` imports sit inside each `configuration.nix` rather than on the host attrset.** `homeImports` names the tier role directly: `lib/nixos.nix` no longer hardcodes `roles/home/cli.nix`, exactly as `flake.nix` stopped hardcoding `roles/home/gui.nix` for the Macs. A host declares what it is.
+
+Home-manager status per Pi — a decided question, not a pending one. (`alice-liddell` takes home-manager as user `skyler` with the same `gui` + `personal` + `personal-desktop` stack as the other personal desktops.)
 
 | Host     | home-manager                     | Notes                                                                                                                                                                                                          |
 | -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

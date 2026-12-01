@@ -1,6 +1,6 @@
 ---
 name: nix-validator
-description: Validates Nix/home-manager configuration changes by running nix eval and dry-run rebuild across all hosts (fw-skyler, lyra-silvertongue, hester-prynne) plus nix eval of the aarch64 NixOS Pi hosts (hub, airgap, uptime). Use after editing any Nix files in the dotfiles repo.
+description: Validates Nix/home-manager configuration changes by running nix eval and dry-run rebuild across all hosts (fw-skyler, lyra-silvertongue, hester-prynne) plus nix eval of the NixOS hosts (alice-liddell, and the aarch64 Pis hub, airgap, uptime). Use after editing any Nix files in the dotfiles repo.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -23,7 +23,10 @@ The dotfiles repo is at `~/.local/state/dotfiles/active`, and `flake.nix` sits a
 
 **Important:** The macOS darwin-rebuild commands normally use `sudo`. For dry-run validation, attempt without `sudo` first. If it fails due to permissions, note it in the report — do not run `sudo` commands.
 
-**NixOS Pi hosts** (`hub`, `airgap`, `uptime` — all `aarch64-linux`, under `hosts/nixos/<name>/`) are **evaluation-only** here. `nix eval` resolves them on any platform, but building or rebuilding them needs an aarch64 machine and happens on the hub via `make hub-switch` / `make uptime-switch` / `make {airgap,uptime}-image` — do not attempt a dry-run rebuild for them.
+**NixOS hosts** (under `hosts/nixos/<name>/`) are **evaluation-only** here — do not attempt a dry-run rebuild for them. `nix eval` resolves them on any platform; switching happens on the host itself with `make rebuild`.
+
+- `alice-liddell` — `x86_64-linux` GNOME workstation (Dell Optiplex).
+- `hub`, `airgap`, `uptime` — `aarch64-linux` Pis. Building them needs an aarch64 machine: the hub rebuilds itself with `make rebuild` and deploys the Zeros with `make uptime-switch` / `make {airgap,uptime}-image`.
 
 ## Workflow
 
@@ -47,12 +50,13 @@ Report which files changed and which hosts they affect:
 - `hosts/darwin/lyra-silvertongue.nix` → affects lyra-silvertongue only
 - `hosts/home/hester-prynne/*.nix` → affects hester-prynne only
 - `roles/home/personal*.nix`, `roles/darwin/personal.nix` → affects lyra-silvertongue and hester-prynne (both name `personal.nix` and `personal-desktop.nix` in their own `homeImports`; only the Mac takes the `roles/darwin/` one)
-- `roles/home/{minimal,base,cli,gui}.nix` → affects all three Macs/desktop (each opens its `homeImports` with `gui.nix`, and the tiers stack down from there) **and `hub`**, whose `homeImports` names `cli.nix` — so a `cli.nix`/`base.nix`/`minimal.nix` edit reaches the Pi too
+- `roles/home/{minimal,base,cli,gui}.nix` → affects the four desktops (fw-skyler, lyra-silvertongue, hester-prynne and alice-liddell each open their `homeImports` with `gui.nix`, and the tiers stack down from there) **and `hub`**, whose `homeImports` names `cli.nix` — so a `cli.nix`/`base.nix`/`minimal.nix` edit reaches the Pi too; `minimal.nix` also reaches `uptime`
 - `system/darwin.nix`, `lib/darwin.nix` → affects fw-skyler and lyra-silvertongue
-- `hosts/nixos/<name>/*.nix` → affects that Pi only (`hub`, `airgap`, or `uptime`)
-- `roles/nixos/{base,pi}.nix` → affects all three Pis (every `configuration.nix` imports `pi.nix`, which imports `base.nix`)
-- `modules/nixos/gpg-yubikey.nix` → affects hub and airgap only — uptime does not import it
-- `lib/nixos.nix` → affects all three Pis
+- `hosts/nixos/<name>/*.nix` → affects that NixOS host only (`alice-liddell`, `hub`, `airgap`, or `uptime`)
+- `roles/nixos/base.nix` → affects all four NixOS hosts (`pi.nix` and `desktop.nix` both import it)
+- `roles/nixos/pi.nix` → affects the three Pis; `roles/nixos/desktop.nix` → affects alice-liddell
+- `modules/nixos/gpg-yubikey.nix` → affects hub and airgap only — uptime and alice-liddell do not import it
+- `lib/nixos.nix` → affects all four NixOS hosts
 - `flake.nix`, `lib/home-manager-args.nix`, shared modules → affects all hosts
 
 ### Step 2 — Nix Evaluation
@@ -65,7 +69,8 @@ nix eval ~/.local/state/dotfiles/active#darwinConfigurations.fw-skyler.system --
 nix eval ~/.local/state/dotfiles/active#darwinConfigurations.lyra-silvertongue.system --no-write-lock-file 2>&1
 nix eval ~/.local/state/dotfiles/active#homeConfigurations.hester-prynne.activationPackage --no-write-lock-file 2>&1
 
-# The Pi hosts — evaluation only, no dry-run rebuild (see Context)
+# The NixOS hosts — evaluation only, no dry-run rebuild (see Context)
+nix eval ~/.local/state/dotfiles/active#nixosConfigurations.alice-liddell.config.system.build.toplevel.drvPath --no-write-lock-file 2>&1
 nix eval ~/.local/state/dotfiles/active#nixosConfigurations.hub.config.system.build.toplevel.drvPath --no-write-lock-file 2>&1
 nix eval ~/.local/state/dotfiles/active#nixosConfigurations.airgap.config.system.build.toplevel.drvPath --no-write-lock-file 2>&1
 nix eval ~/.local/state/dotfiles/active#nixosConfigurations.uptime.config.system.build.toplevel.drvPath --no-write-lock-file 2>&1
@@ -83,7 +88,7 @@ Run all evaluations and collect results. Do not stop at the first failure — va
 
 Run the dry-run rebuild command for each host. This catches dependency resolution issues, missing packages, and configuration conflicts that `nix eval` misses.
 
-Run all three Darwin/home hosts regardless of which files changed — a shared module edit can break any host. The Pi hosts have no dry-run step; their `nix eval` in Step 2 is the whole check.
+Run all three Darwin/home hosts regardless of which files changed — a shared module edit can break any host. The NixOS hosts have no dry-run step; their `nix eval` in Step 2 is the whole check.
 
 If a dry-run command is not available on the current platform (e.g., `darwin-rebuild` not found on Linux), note it as "skipped — not available on this platform" rather than failing.
 
@@ -105,6 +110,7 @@ Present results in this format:
 | fw-skyler         | Pass   | —       |
 | lyra-silvertongue | Pass   | —       |
 | hester-prynne     | Pass   | —       |
+| alice-liddell     | Pass   | —       |
 | hub               | Pass   | —       |
 | airgap            | Pass   | —       |
 | uptime            | Pass   | —       |
@@ -116,6 +122,7 @@ Present results in this format:
 | fw-skyler             | Pass    | 3 packages would be updated                      |
 | lyra-silvertongue     | Pass    | 1 package would be updated                       |
 | hester-prynne         | Skipped | Linux-only closure — dry-run from that host      |
+| alice-liddell         | N/A     | evaluation-only — switched on the box            |
 | hub / airgap / uptime | N/A     | evaluation-only — aarch64, deployed from the hub |
 
 ### Issues Found
@@ -131,7 +138,7 @@ If there are failures, include:
 
 ## Rules
 
-- **Validate all hosts** — always evaluate all six configurations (fw-skyler, lyra-silvertongue, hester-prynne, hub, airgap, uptime) and dry-run the three Darwin/home ones, even if only one host's file changed
+- **Validate all hosts** — always evaluate all seven configurations (fw-skyler, lyra-silvertongue, hester-prynne, alice-liddell, hub, airgap, uptime) and dry-run the three Darwin/home ones, even if only one host's file changed
 - **Never run `sudo`** — if a command requires elevation, note it and skip
 - **Never modify Nix files** — this agent only validates, never fixes
 - **Report all results** — don't stop at the first failure, collect everything

@@ -56,11 +56,11 @@ file and import it from there, unconditionally.
 
 ## The three-layer taxonomy
 
-| Layer      | Says                                                                    | Example                                                                                                                                                                                                                                         |
-| ---------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules/` | _how_ a tool is configured — mechanism                                  | `modules/home/nvim/` sets up Neovim; says nothing about who wants it                                                                                                                                                                            |
-| `roles/`   | _which class of machine, or which job,_ wants a set of modules — policy | `roles/home/gui.nix` imports every GUI-desktop module and stacks onto `cli.nix` → `base.nix`; `roles/home/personal.nix` and `roles/darwin/personal.nix` carry the personal job; `roles/nixos/pi.nix` carries what every Pi is                   |
-| `hosts/`   | _which machine this is_ — instantiation                                 | `hosts/darwin/fw-skyler/` — `{username, system, homeImports, darwinImports ? [], overlays ? []}`, plus that machine's own host-specific files; `hosts/nixos/hub/` — the same shape with `nixosImports`, plus that machine's `configuration.nix` |
+| Layer      | Says                                                                    | Example                                                                                                                                                                                                                                                                                        |
+| ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules/` | _how_ a tool is configured — mechanism                                  | `modules/home/nvim/` sets up Neovim; says nothing about who wants it                                                                                                                                                                                                                           |
+| `roles/`   | _which class of machine, or which job,_ wants a set of modules — policy | `roles/home/gui.nix` imports every GUI-desktop module and stacks onto `cli.nix` → `base.nix`; `roles/home/personal.nix` and `roles/darwin/personal.nix` carry the personal job; `roles/nixos/pi.nix` carries what every Pi is, `roles/nixos/desktop.nix` what a graphical NixOS workstation is |
+| `hosts/`   | _which machine this is_ — instantiation                                 | `hosts/darwin/fw-skyler/` — `{username, system, homeImports, darwinImports ? [], overlays ? []}`, plus that machine's own host-specific files; `hosts/nixos/hub/` — the same shape with `nixosImports`, plus that machine's `configuration.nix`                                                |
 
 > **`users/` is gone, dissolved into `roles/`.** Work versus personal was never
 > two people, it is two jobs one machine can do — which is a question of what
@@ -115,7 +115,7 @@ role is missing, not a host quirk to carry forever.
 `homebrew.casks` and a NixOS role can't set `home.packages`. The stacking tiers
 are a `roles/home/` idea specifically. `roles/nixos/` has a flat `base.nix` every
 NixOS host takes, and one role per class of machine that imports it: `pi.nix`
-for the Raspberry Pis.
+for the Raspberry Pis, `desktop.nix` for graphical workstations.
 
 **Compose downward, don't subtract.** A host needing less than a role provides
 takes the tier below and adds what it wants; it does not take the higher tier and

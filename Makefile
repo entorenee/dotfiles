@@ -1,4 +1,6 @@
-.PHONY: help claude-sessions friction-remote fmt fmt-check lint check hooks
+.PHONY: help claude-sessions rebuild update generations switch-gen cleanup \
+	fmt fmt-check lint check hooks airgap-image uptime-image uptime-switch \
+	friction-remote
 
 # Hostname or IP of the uptime-kuma Pi Zero, used by uptime-switch.
 UPTIME_HOST ?= uptime
@@ -49,9 +51,13 @@ rebuild:
 		exit 1; \
 	fi
 	@modules/home/bins/bin/dot-use "$(CURDIR)"
+	@# nixos-rebuild --sudo, not sudo nixos-rebuild: eval must run as the user,
+	@# whose agent and ~/.cache/nix/gitv3 the private fonts fetchGit needs.
 	@host="$$(hostname -s)"; \
 	if [ "$$(uname)" = "Darwin" ]; then \
 		sudo darwin-rebuild switch --flake ".#$$host"; \
+	elif [ -e /etc/NIXOS ]; then \
+		nixos-rebuild switch --sudo --flake ".#$$host"; \
 	else \
 		nix run home-manager -- --extra-experimental-features 'nix-command flakes' \
 			switch -b hm-backup --flake ".#$$host"; \
@@ -61,27 +67,32 @@ rebuild:
 update:
 	nix flake update --flake .
 
-## View previous generations (nix-darwin system profile on Darwin, home-manager on Linux)
+## View previous generations (system profile on Darwin and NixOS, home-manager elsewhere)
 generations:
 	@if [ "$$(uname)" = "Darwin" ]; then \
 		sudo darwin-rebuild --list-generations; \
+	elif [ -e /etc/NIXOS ]; then \
+		nixos-rebuild list-generations; \
 	else \
 		nix run home-manager -- generations; \
 	fi
 
-## Switch to a different generation (nix-darwin system profile on Darwin, home-manager on Linux)
+## Switch to a different generation (system profile on Darwin and NixOS, home-manager elsewhere)
 switch-gen:
 	@read -p "Enter generation number: " gen; \
 	if [ "$$(uname)" = "Darwin" ]; then \
 		sudo darwin-rebuild --switch-generation "$$gen"; \
+	elif [ -e /etc/NIXOS ]; then \
+		sudo nix-env -p /nix/var/nix/profiles/system --switch-generation "$$gen" && \
+		sudo /nix/var/nix/profiles/system/bin/switch-to-configuration switch; \
 	else \
 		"$$HOME/.local/state/nix/profiles/home-manager-$$gen-link/activate"; \
 	fi
 
-## Cleanup generations older than 7 days (user + system profiles on Darwin)
+## Cleanup generations older than 7 days (user + system profiles on Darwin and NixOS)
 cleanup:
 	nix-collect-garbage --delete-older-than 7d
-	@if [ "$$(uname)" = "Darwin" ]; then \
+	@if [ "$$(uname)" = "Darwin" ] || [ -e /etc/NIXOS ]; then \
 		sudo nix-collect-garbage --delete-older-than 7d; \
 	fi
 
@@ -176,10 +187,6 @@ hooks:
 ## Build a flashable SD image for the airgapped Pi Zero (run on the hub)
 airgap-image:
 	nix build ".#nixosConfigurations.airgap.config.system.build.sdImage" --out-link result-airgap-image
-
-## Rebuild and switch the hub's own NixOS system (run on the hub)
-hub-switch:
-	sudo nixos-rebuild switch --flake ".#hub"
 
 ## Build a flashable SD image for the uptime-kuma Pi Zero (run on the hub)
 uptime-image:

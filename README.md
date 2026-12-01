@@ -40,9 +40,19 @@ Install nix-darwin to manage system configuration:
 nix run nix-darwin -- switch --flake ~/dotfiles/main#[fw-skyler|lyra-silvertongue]
 ```
 
-### Linux
+### NixOS
 
-On Linux, Home Manager is used standalone without Nix Darwin. Apply the configuration with:
+On NixOS (`alice-liddell`, and the `hub` Pi), Home Manager runs as a NixOS module. The first switch on a fresh install names the host explicitly, so it does not depend on whatever hostname the installer set:
+
+```
+nixos-rebuild switch --sudo --flake ~/dotfiles/main#alice-liddell
+```
+
+After that, `make rebuild` detects NixOS through `/etc/NIXOS` and runs `nixos-rebuild switch` for the current hostname.
+
+### Other Linux
+
+On a non-NixOS distribution, Home Manager is used standalone. Apply the configuration with:
 
 ```
 make rebuild
