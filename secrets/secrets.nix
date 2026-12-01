@@ -14,6 +14,8 @@ let
   # hub's sshd host key, pasted verbatim. The trailing `root@nixos` is sshd's
   # default label; age matches on key material alone, so don't tidy it to `hub`.
   hubHost = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGd15a4vpLYCxY7gNHflAiuYmZVyxQvM8iM3L+jGw4Md root@nixos";
+  # alice-liddell's sshd host key, likewise verbatim.
+  aliceHost = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIElGcY9ExZVUa3OV0aAAqoe8pWpv99s9fAoGD9jTi6pn root@nixos";
 
   # The desktops' hand-placed identities at ~/.config/age/keys.txt. Each machine
   # is on its own secret's recipient list, so unlike hub's keys these stay
@@ -30,6 +32,7 @@ in {
   "friction-deploy-hester-prynne.age".publicKeys = [breakGlass hesterUser];
   "friction-deploy-fw-skyler.age".publicKeys = [breakGlass fwUser];
   "friction-deploy-lyra-silvertongue.age".publicKeys = [breakGlass lyraUser];
+  "friction-deploy-alice-liddell.age".publicKeys = [breakGlass aliceHost];
 
   # beets runs only on hester-prynne (its homeImports).
   "beets-listenbrainz.age".publicKeys = [breakGlass hesterUser];
