@@ -133,8 +133,9 @@ eslint …`, `npx eslint …`, `pnpm exec tsc …`, never `../node_modules/.bin/
   validator only at a commit boundary, and say you are doing it.
 - **Eval does not verify a built script.** An edit that adds or changes one
   (`writeShellApplication`, `writeShellScriptBin`, anything with a build-time check such as
-  shellcheck) needs that derivation built alone: `nix build <flake>#…<script> --no-link`. That
-  is not a host rebuild, so Autonomy Boundaries does not forbid it.
+  shellcheck) needs that derivation built alone: `nix build <flake>#…<script> --no-link`.
+  **Hand it over as `! nix build …`; never retry it with the sandbox disabled.** `nix build` is
+  kept out of `sandbox.excludedCommands` on purpose, so builds stay mine to run.
 
 ## Project Command Discovery
 
