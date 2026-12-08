@@ -203,6 +203,12 @@ def note(r):
         f'mbid: {r.get("mbid", "")}',
         "releasegroup:",
         f'discogs: https://www.discogs.com/release/{r["release_id"]}',
+        # Plays filled by vault-plays in beets-refresh; vinyl rating by hand.
+        "rating:",
+        "plays:",
+        "last_played:",
+        # Last.fm "Artist - Album" when name matching misses this record.
+        "scrobble_as:",
         "---",
         "",
         "## Notes",

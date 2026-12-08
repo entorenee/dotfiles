@@ -14,6 +14,12 @@ properties:
     displayName: Price
   source:
     displayName: Got it from
+  rating:
+    displayName: Rating
+  plays:
+    displayName: Plays
+  last_played:
+    displayName: Last played
 views:
   - type: table
     name: By artist
@@ -27,6 +33,7 @@ views:
       - source
       - pressing
       - condition
+      - rating
   - type: table
     name: Vinyl
     filters:
@@ -47,6 +54,9 @@ views:
       - acquired
       - price
       - discogs
+      - rating
+      - plays
+      - last_played
   - type: table
     name: CD
     filters:
@@ -64,6 +74,7 @@ views:
       - catno
       - condition
       - price
+      - rating
   - type: table
     name: Digital
     filters:
@@ -78,6 +89,7 @@ views:
       - source
       - acquired
       - price
+      - rating
   - type: table
     name: By source
     groupBy:
@@ -102,3 +114,29 @@ views:
       - source
       - condition
       - acquired
+  - type: table
+    name: Most played
+    filters:
+      and:
+        - plays > 0
+    order:
+      - file.name
+      - plays
+      - last_played
+      - rating
+    sort:
+      - property: plays
+        direction: DESC
+  - type: table
+    name: Not played in a while
+    filters:
+      and:
+        - 'format == "vinyl"'
+    order:
+      - file.name
+      - last_played
+      - plays
+      - rating
+    sort:
+      - property: last_played
+        direction: ASC

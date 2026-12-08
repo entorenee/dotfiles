@@ -63,6 +63,11 @@ for line in sys.stdin:
         f'mbid: {r["mb_albumid"] if edition_match else ""}',
         f'releasegroup: {r["mb_releasegroupid"]}',
         "discogs:",
+        # Filled by vault-plays in beets-refresh.
+        "rating:",
+        "plays:",
+        "last_played:",
+        "scrobble_as:",
         "---",
         "",
         "## Notes",

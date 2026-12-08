@@ -103,6 +103,10 @@ in {
             discogs_low = "number";
             for_sale = "number";
             price_checked = "date";
+            # Releases/: vault-plays fills these from beets and ListenBrainz.
+            rating = "number";
+            plays = "number";
+            last_played = "date";
           };
         };
       };

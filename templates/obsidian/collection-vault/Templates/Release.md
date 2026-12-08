@@ -14,6 +14,10 @@ price:
 mbid:
 releasegroup:
 discogs:
+rating:
+plays:
+last_played:
+scrobble_as:
 ---
 
 ## Notes
