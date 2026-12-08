@@ -288,7 +288,11 @@ remote.
   `repo<TAB>branch<TAB>arm<TAB>date`.
 - **Beads branch:** state lives in `bd`, not in progress ledgers or plan status blocks. Create
   the issue before the first product edit, read it (`bd ready`, `bd show`) on resume, and record
-  decisions and progress with `bd update`. Name the issue ID when handing back a commit.
+  decisions and progress with `bd update`. Name the issue ID when handing back a commit. The
+  spec lives in the epic too: `/beads-kickoff` moves the plan into it and deletes the file, and
+  later design changes go to `bd update <epic> --design "$(cat <scratchpad file>)"`. Branch
+  work state (status, findings, decisions) never goes in memory; `user` and `feedback` memories
+  are unaffected.
 - **Control branch:** never touch the monorepo beads database; work as before.
 - **Friction from any session**, with the session ID in `-d`:
   `BEADS_DIR="$HOME/dotfiles/main/.beads" bd create "<one line>" -l friction -d "session <id>"`.
