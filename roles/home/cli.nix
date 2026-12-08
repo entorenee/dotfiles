@@ -16,7 +16,6 @@
     ../../modules/home/rtk
     ../../modules/home/smug
     ../../modules/home/tmux
-    ../../modules/home/tmuxinator
     ../../modules/home/typos
     ../../modules/home/worktrunk
   ];

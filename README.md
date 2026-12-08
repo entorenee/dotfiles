@@ -84,17 +84,6 @@ If the repository is forked, or updated for a different use case the Homebrew cl
 - `uninstall`: This is the current setting which uninstalls anything not specified in the Nix Homebrew configuration. This is the moderate setting.
 - `zap`: This setting is more aggressive than uninstall. It will also delete all settings associated with the app for the most aggressive cleanup. This can result in user data loss from accidentally forgetting to install via Nix and I have opted out of that setting.
 
-## Tmuxinator
-
-This repository also ships with [tmuxinator](https://github.com/tmuxinator/tmuxinator) for quick templating of different tmux sessions. The blog template really only makes sense for myself. Hopefully seeing that and the generic code example give some insight into how this tool can be used. I separately have private encrypted project configs that I can quickly spin up all of the commands to work in private repositories I commonly work in. A quick highlight of the usage (see the referenced repository above for more detailed docs):
-
-- Run `tmux start code [workspace=~/project-path]`. This will spin up a tmux session with a `main-vertical` pane arrangement. Neovim will be open in the main pane and two terminal windows are horizontally split for the second vertical section.
-  - `workspace` is an optional settings variable in the template. Setting it will dictate the working directory the tmux session is initiated with. If it is omitted, it will fall back to `~/`.
-  - Optionally include `-n [name]` to provide a distinct name for the session on creation.
-- There is also an alias `tx` configured to abbreviate typing out `tmuxinator` because ADHD.
-- You can create your own configuration by typing `tx new [project-name]` using the name you want to reference with `tmux start` as mentioned above.
-- Set the configuration as you would like and save for future use.
-
 ## Claude Code
 
 Claude Code configuration is declaratively managed via the `modules/home/claude/` module. Settings, hooks, skills, and agents are version-controlled and symlinked into `~/.claude/`.

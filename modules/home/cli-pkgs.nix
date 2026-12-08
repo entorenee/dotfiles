@@ -30,7 +30,6 @@ in {
       postgresql
       python314
       shellcheck
-      tmuxinator
       update-nix-fetchgit
       wget
     ]
