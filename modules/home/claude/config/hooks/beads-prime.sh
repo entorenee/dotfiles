@@ -17,15 +17,30 @@
 #
 # There is no `timeout` binary on macOS, and procps is not declared anywhere in
 # this config, so the bound is plain bash: background job plus a watchdog.
+#
+# `--codex <event>` is the Codex registration: same gate, but the output comes
+# from `bd codex-hook <event>` fed the hook payload, which is the JSON Codex
+# expects and carries bd's refresh after compaction.
 
 set -uo pipefail
 
-# A hook invocation passes no arguments. A mistyped flag would otherwise run the
+# A Claude hook passes no arguments. A mistyped flag would otherwise run the
 # live body and exit 0 — silence that reads as a pass.
-if [ -n "${1:-}" ] && [ "$1" != --selftest ]; then
-  echo "unknown argument: $1 (the only flag is --selftest)" >&2
+EVENT=""
+case "${1:-}" in
+"" | --selftest) ;;
+--codex)
+  EVENT="${2:-}"
+  [ -n "$EVENT" ] || {
+    echo "--codex needs an event name" >&2
+    exit 2
+  }
+  ;;
+*)
+  echo "unknown argument: $1 (flags: --selftest, --codex <event>)" >&2
   exit 2
-fi
+  ;;
+esac
 
 LIMIT=3
 # Overridable for the selftest's stub; nothing else sets it.
@@ -56,6 +71,7 @@ prime)
   [ -n "${STUB_SLEEP:-}" ] && exec sleep "$STUB_SLEEP"
   echo "PRIME TEXT"
   ;;
+codex-hook) echo "CODEX $2 $(cat)" ;;
 esac
 STUB
   chmod +x "$TMP/bin/bd"
@@ -73,13 +89,9 @@ STUB
   printf 'fx\tfeat/control\tcontrol\t2026-11-18\n' >>"$TMP/trial/arms.tsv"
 
   pass=0 fail=0
-  # $1 desc, $2 dir, $3 expected stdout ("" = silence), then env assignments.
-  check() {
-    local desc="$1" dir="$2" want="$3" out rc
-    shift 3
-    out=$(cd "$dir" && env BEADS_TRIAL_DIR="$TMP/trial" BEADS_PRIME_BD="$TMP/bin/bd" "$@" \
-      bash "$SELF" 2>/dev/null)
-    rc=$?
+  # $1 desc, $2 expected stdout, $3 actual stdout, $4 exit status.
+  report() {
+    local desc="$1" want="$2" out="$3" rc="$4"
     if [ "$out" = "$want" ] && [ "$rc" -eq 0 ]; then
       pass=$((pass + 1))
       printf '  ok    %s\n' "$desc"
@@ -87,6 +99,22 @@ STUB
       fail=$((fail + 1))
       printf '  FAIL  %s (exit %s, expected "%s", got "%s")\n' "$desc" "$rc" "$want" "$out"
     fi
+  }
+  # $1 desc, $2 dir, $3 expected stdout ("" = silence), then env assignments.
+  check() {
+    local desc="$1" dir="$2" want="$3" out
+    shift 3
+    out=$(cd "$dir" && env BEADS_TRIAL_DIR="$TMP/trial" BEADS_PRIME_BD="$TMP/bin/bd" "$@" \
+      bash "$SELF" 2>/dev/null)
+    report "$desc" "$want" "$out" $?
+  }
+  # As check, for the Codex registration; the payload arrives on stdin.
+  codex_check() {
+    local desc="$1" dir="$2" want="$3" out
+    out=$(cd "$dir" && printf '{"source":"startup"}' |
+      env BEADS_TRIAL_DIR="$TMP/trial" BEADS_PRIME_BD="$TMP/bin/bd" \
+        bash "$SELF" --codex SessionStart 2>/dev/null)
+    report "$desc" "$want" "$out" $?
   }
 
   check "no-bd: silent" "$TMP/beads" "" BEADS_PRIME_BD=/nonexistent/bd
@@ -96,6 +124,9 @@ STUB
   check "gated-control-branch: silent" "$TMP/control" ""
   check "unlisted-branch in a gated repo: silent" "$TMP/unlisted" ""
   check "no beads database: silent" "$TMP/free" "" STUB_LIST_RC=1
+  codex_check "codex, gated-beads-branch: payload reaches bd" "$TMP/beads" \
+    'CODEX SessionStart {"source":"startup"}'
+  codex_check "codex, gated-control-branch: silent" "$TMP/control" ""
 
   start=$SECONDS
   check "timeout: silent" "$TMP/beads" "" STUB_SLEEP=10
@@ -114,6 +145,14 @@ STUB
   else
     pass=$((pass + 1))
     printf '  ok    %s\n' "an unknown flag is rejected"
+  fi
+
+  if bash "$SELF" --codex >/dev/null 2>&1; then
+    fail=$((fail + 1))
+    printf '  FAIL  %s\n' "--codex without an event is rejected"
+  else
+    pass=$((pass + 1))
+    printf '  ok    %s\n' "--codex without an event is rejected"
   fi
 
   printf '\n%d passed, %d failed\n' "$pass" "$fail"
@@ -135,7 +174,9 @@ if [ -f "$ARMS" ] && awk -F'\t' -v r="$repo" '$1 == r { f = 1 } END { exit !f }'
 fi
 
 out=$(mktemp "${TMPDIR:-/tmp}/beads-prime.XXXXXX" 2>/dev/null) || exit 0
-trap 'rm -f "$out"' EXIT
+payload=$(mktemp "${TMPDIR:-/tmp}/beads-prime.XXXXXX" 2>/dev/null) || exit 0
+trap 'rm -f "$out" "$payload"' EXIT
+[ -z "$EVENT" ] || cat >"$payload"
 
 # Every background process gets /dev/null for stdout and stderr. One that held
 # the hook's own stdout would keep the pipe open, and the harness would wait for
@@ -143,6 +184,7 @@ trap 'rm -f "$out"' EXIT
 # itself during prime, so the watchdog's kill lands on the process doing the work.
 (
   "$BD" list --limit 1 || exit 1
+  [ -z "$EVENT" ] || exec "$BD" codex-hook "$EVENT" <"$payload" >"$out"
   exec "$BD" prime >"$out"
 ) </dev/null >/dev/null 2>&1 &
 job=$!

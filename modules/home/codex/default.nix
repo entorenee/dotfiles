@@ -6,7 +6,31 @@
   boundary = import ../agents/boundary.nix {inherit config;};
 
   grant = value: paths: lib.genAttrs paths (_: value);
+
+  # The root is passed explicitly: without it the script finds no arms.tsv and
+  # primes every branch, control included.
+  beadsHook = event: matcher: [
+    ({
+        hooks = [
+          {
+            type = "command";
+            command = "env MY_AGENT_ARTIFACTS_ROOT=${boundary.artifactsRoot} bash ${../claude/config/hooks/beads-prime.sh} --codex ${event}";
+          }
+        ];
+      }
+      // lib.optionalAttrs (matcher != null) {inherit matcher;})
+  ];
 in {
+  # Equivalent of `bd setup codex --global`'s hooks, routed through the trial gate.
+  home.file.".codex/hooks.json".text = builtins.toJSON {
+    hooks = {
+      SessionStart = beadsHook "SessionStart" "startup|resume|clear";
+      PreCompact = beadsHook "PreCompact" "manual|auto";
+      PostCompact = beadsHook "PostCompact" "manual|auto";
+      UserPromptSubmit = beadsHook "UserPromptSubmit" null;
+    };
+  };
+
   programs.codex = {
     enable = true;
 
@@ -18,6 +42,7 @@ in {
     ]);
 
     settings = {
+      features.hooks = true;
       model = "gpt-5.6-sol";
       model_reasoning_effort = "high";
       approval_policy = "on-request";

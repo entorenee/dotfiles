@@ -64,3 +64,9 @@ Codex on this machine has no subagent mechanism. Any guidance written around fan
 parallel agents — in the shared body above, in a skill, or in a plan written for Claude — does
 not apply. Work through such steps inline, and say that you did so rather than silently skipping
 the parallelism a plan asked for.
+
+### Beads context arrives from a hook
+
+A session hook runs `bd codex-hook` behind the same trial gate Claude uses: it primes dotfiles
+and beads-arm branches, and stays silent on control branches and in repos without a beads
+database. Silence is the gate working, so do not run `bd prime` by hand to fill it.
