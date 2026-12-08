@@ -18,6 +18,18 @@
       '';
     };
 
+    agents.workspaces = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      example = ["/Users/me/code/work"];
+      description = ''
+        Project roots on this machine that agents may read and write, beyond
+        the ones every machine has. Appended to `readWrite` in
+        modules/home/agents/boundary.nix. Absolute paths: the values reach
+        JSON and TOML, where nothing expands a tilde.
+      '';
+    };
+
     dotfiles.mutable = lib.mkOption {
       type = lib.types.bool;
       default = true;

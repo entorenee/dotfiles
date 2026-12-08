@@ -114,10 +114,6 @@
         "WebFetch(domain:posthog.com)"
         "WebFetch(domain:mcp.posthog.com)"
       ];
-      sandbox.filesystem = {
-        allowRead = ["~/dotfiles" "~/code/work" "~/.config/gh" "/nix/store" "/tmp" "/private/tmp"];
-        allowWrite = ["~/dotfiles" "~/code/work" "/tmp" "/private/tmp"];
-      };
     };
 
     mcpServers = {

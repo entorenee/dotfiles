@@ -11,6 +11,8 @@ in {
     ./claude.nix
   ];
 
+  my.agents.workspaces = ["${config.home.homeDirectory}/code/work"];
+
   home.packages = with pkgs; [
     cocoapods
     doctl

@@ -4,8 +4,7 @@
   pkgs,
   ...
 }: let
-  # Absolute, not `~/…`: a JSON settings value is literal and would not expand.
-  artifactsRoot = "${config.xdg.dataHome}/agents/artifacts";
+  inherit (import ../agents/boundary.nix {inherit config;}) artifactsRoot readWrite readOnly;
 
   # `~/…`, not absolute: a leading `/` in a permission pattern is project-relative.
   artifactsGlob = "~${lib.removePrefix config.home.homeDirectory artifactsRoot}/**";
@@ -187,8 +186,8 @@ in {
         ]
         # agenix decrypts under DARWIN_USER_TEMP_DIR, whose path differs per machine.
         ++ lib.optional pkgs.stdenv.isDarwin "/private/var/folders";
-      sandbox.filesystem.allowRead = [artifactsRoot];
-      sandbox.filesystem.allowWrite = [artifactsRoot];
+      sandbox.filesystem.allowRead = readWrite ++ readOnly;
+      sandbox.filesystem.allowWrite = readWrite;
 
       # Only a BARE invocation is excluded. A pipe, a redirect, an env prefix,
       # or a trailing `&& ...` each run sandboxed instead, whatever the pattern
