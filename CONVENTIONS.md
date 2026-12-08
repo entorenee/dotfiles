@@ -45,7 +45,7 @@ more `isLinux` special-casing:
 - "any machine with a GUI wants this" → gate on `config.my.gui`.
 - "only this host or this job wants this" → drop the conditional entirely and
   make it an import. A module imported _only_ from `roles/home/gui.nix`
-  (`aerospace`, `karabiner`, `alacritty`, `linux-gui-pkgs.nix`) can then
+  (`karabiner`, `alacritty`, `linux-gui-pkgs.nix`) can then
   self-gate on pure platform truth inside itself, because the capability gate
   already happened at the import site. That is the two mechanisms composing, not
   a contradiction of the rule above.

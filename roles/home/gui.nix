@@ -5,7 +5,6 @@
   imports = [
     ./cli.nix
 
-    ../../modules/home/aerospace
     ../../modules/home/alacritty
     ../../modules/home/firefox
     ../../modules/home/fonts

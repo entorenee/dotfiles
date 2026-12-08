@@ -49,7 +49,6 @@
     "www.npmjs.com"
     "registry.npmjs.org"
     "getstream.io" # Stream Chat docs, at /chat/docs
-    "nikitabobko.github.io" # AeroSpace docs, at /AeroSpace/guide
     "nix-community.github.io" # nix-community project docs
     "home-manager-options.extranix.com" # home-manager option search
     "formulae.brew.sh" # Homebrew formula/cask metadata
@@ -393,11 +392,6 @@ in {
           "Bash(nix flake show*)"
           "Bash(nix flake metadata*)"
           "Bash(darwin-rebuild switch*--dry-run*)"
-          # aerospace read-only verbs. rtk has no equivalent (exit 1), so these
-          # are not already covered by Bash(rtk *). Excludes focus /
-          # move-node-to-workspace / reload-config, which mutate window state.
-          "Bash(aerospace list-*)"
-          "Bash(aerospace config --get*)"
         ]
         ++ map (name: "Skill(${name})") skillNames
         ++ map (host: "WebFetch(domain:${host})") webFetchHosts;
