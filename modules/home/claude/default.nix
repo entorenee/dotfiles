@@ -179,13 +179,14 @@ in {
       # holds no secret — git_protocol and a username; the token lives in the
       # keychain, denied via ~/Library/Keychains. gh writes `oauth_token` here
       # when there is no keychain, so verify before trusting this on Linux.
-      sandbox.filesystem.denyRead = [
-        # The age identity decrypts every secret this machine is sent, so it
-        # outranks any single credential the entries around it protect. The
-        # decrypted keys need no entry: agenix writes them to a runtime dir
-        # outside every allowRead.
-        "~/.config/age"
-      ];
+      sandbox.filesystem.denyRead =
+        [
+          # The age identity decrypts every secret this machine is sent, so it
+          # outranks any single credential the entries around it protect.
+          "~/.config/age"
+        ]
+        # agenix decrypts under DARWIN_USER_TEMP_DIR, whose path differs per machine.
+        ++ lib.optional pkgs.stdenv.isDarwin "/private/var/folders";
       sandbox.filesystem.allowRead = [artifactsRoot];
       sandbox.filesystem.allowWrite = [artifactsRoot];
 
@@ -395,106 +396,112 @@ in {
         ]
         ++ map (name: "Skill(${name})") skillNames
         ++ map (host: "WebFetch(domain:${host})") webFetchHosts;
-      permissions.deny = [
-        "Bash(rm -rf *)"
-        "Bash(rm -fr *)"
-        "Bash(rm -r *)"
-        "Bash(rm -f *)"
-        "Bash(sudo *)"
-        "Bash(mkfs *)"
-        "Bash(dd *)"
-        "Bash(wget *|bash*)"
-        "Bash(wget *| bash*)"
-        "Bash(curl *|bash*)"
-        "Bash(curl *| bash*)"
-        "Bash(curl *|sh*)"
-        "Bash(curl *| sh*)"
-        "Bash(chmod 777 *)"
-        "Bash(git push --force*)"
-        "Bash(git push *--force*)"
-        "Bash(git push --force-with-lease*)"
-        "Bash(git push *--force-with-lease*)"
-        "Bash(git reset --hard*)"
-        "Bash(git commit*)"
-        # Staging is the user's own review marker, so it is theirs to set.
-        # One form is enough: rtk refuses to rewrite `git add` (measured on rtk
-        # 0.41.0, `rtk rewrite "git add ."` exits 2), and hooks/rtk-rewrite.sh
-        # passes exit 2 through unchanged, so no `rtk git add` form ever reaches
-        # the matcher for `Bash(rtk *)` to wave through. Same reason `git commit`
-        # above needs no twin. `git mv` stays permitted (exit 1, no rtk
-        # equivalent). A `Bash(rtk git add*)` twin was removed 2026-08-19 as
-        # unreachable — its comment claimed exit 3, which measurement disproved.
-        "Bash(git add*)"
-        # --notes replaces the field wholesale and only warns afterwards; use
-        # --append-notes, which these don't match (one hyphen before "notes").
-        # --design has no append form, so it is an ask rule below instead.
-        # rtk passes bd through (exit 1).
-        "Bash(bd update *--notes *)"
-        "Bash(bd update *--notes=*)"
-        # rtk proxy is an arbitrary-command escape hatch
-        "Bash(rtk proxy*)"
-        # pnpm exec sandbox escapes — block interpreters / shells / rm via pnpm exec
-        "Bash(pnpm exec node*)"
-        "Bash(pnpm exec sh*)"
-        "Bash(pnpm exec bash*)"
-        "Bash(pnpm exec rm*)"
-        # accidental package publish guards
-        "Bash(npm publish*)"
-        "Bash(pnpm publish*)"
-        # Block posting comments/reviews on GitHub on my behalf. `gh pr edit` is
-        # deliberately absent — see permissions.ask below.
-        "Bash(gh pr comment*)"
-        "Bash(gh pr review*)"
-        "Bash(gh pr close*)"
-        "Bash(gh pr merge*)"
-        "Bash(gh issue comment*)"
-        "Bash(gh issue create*)"
-        "Bash(gh issue close*)"
-        "Bash(gh issue edit*)"
-        "Bash(gh api *-f *)"
-        "Bash(gh api *--field *)"
-        "Bash(gh api *-X POST*)"
-        "Bash(gh api *-X PATCH*)"
-        "Bash(gh api *-X PUT*)"
-        "Bash(gh api *-X DELETE*)"
-        "Bash(gh api *--method POST*)"
-        "Bash(gh api *--method PATCH*)"
-        "Bash(gh api *--method PUT*)"
-        "Bash(gh api *--method DELETE*)"
-        "Edit(~/.bashrc)"
-        "Edit(~/.zshrc)"
-        "Edit(~/.ssh/**)"
-        "Read(~/.ssh/**)"
-        "Edit(~/.config/age/**)"
-        "Read(~/.config/age/**)"
-        "Read(~/.gnupg/**)"
-        "Read(~/.aws/**)"
-        "Read(~/.azure/**)"
-        "Read(~/.config/gh/**)"
-        "Read(~/.git-credentials)"
-        "Read(~/.docker/config.json)"
-        "Read(~/.kube/**)"
-        "Read(~/.npmrc)"
-        "Read(~/.npm/**)"
-        # Project-level .npmrc may hold a registry _authToken. Same
-        # project-relative scope as the .env rules below. The Bash patterns work
-        # here and not for .env because rtk refuses to rewrite `.npmrc` reads,
-        # so they run as written.
-        "Read(**/.npmrc)"
-        "Bash(cat *.npmrc*)"
-        "Bash(grep *.npmrc*)"
-        "Bash(head *.npmrc*)"
-        "Bash(tail *.npmrc*)"
-        # Whole env family, .env.example included — usually a placeholder, not
-        # guaranteed to be. `**/` is project-relative, so this guards the project
-        # Claude is working in, not the filesystem. Read tool only: rtk rewrites
-        # `cat .env` into the allowed `rtk read`, so Bash patterns can't work.
-        "Read(**/.env)"
-        "Read(**/.env.*)"
-        "Read(~/.pypirc)"
-        "Read(~/.gem/credentials)"
-        "Read(~/Library/Keychains/**)"
-      ];
+      permissions.deny =
+        [
+          "Bash(rm -rf *)"
+          "Bash(rm -fr *)"
+          "Bash(rm -r *)"
+          "Bash(rm -f *)"
+          "Bash(sudo *)"
+          "Bash(mkfs *)"
+          "Bash(dd *)"
+          "Bash(wget *|bash*)"
+          "Bash(wget *| bash*)"
+          "Bash(curl *|bash*)"
+          "Bash(curl *| bash*)"
+          "Bash(curl *|sh*)"
+          "Bash(curl *| sh*)"
+          "Bash(chmod 777 *)"
+          "Bash(git push --force*)"
+          "Bash(git push *--force*)"
+          "Bash(git push --force-with-lease*)"
+          "Bash(git push *--force-with-lease*)"
+          "Bash(git reset --hard*)"
+          "Bash(git commit*)"
+          # Staging is the user's own review marker, so it is theirs to set.
+          # One form is enough: rtk refuses to rewrite `git add` (measured on rtk
+          # 0.41.0, `rtk rewrite "git add ."` exits 2), and hooks/rtk-rewrite.sh
+          # passes exit 2 through unchanged, so no `rtk git add` form ever reaches
+          # the matcher for `Bash(rtk *)` to wave through. Same reason `git commit`
+          # above needs no twin. `git mv` stays permitted (exit 1, no rtk
+          # equivalent). A `Bash(rtk git add*)` twin was removed 2026-08-19 as
+          # unreachable — its comment claimed exit 3, which measurement disproved.
+          "Bash(git add*)"
+          # --notes replaces the field wholesale and only warns afterwards; use
+          # --append-notes, which these don't match (one hyphen before "notes").
+          # --design has no append form, so it is an ask rule below instead.
+          # rtk passes bd through (exit 1).
+          "Bash(bd update *--notes *)"
+          "Bash(bd update *--notes=*)"
+          # rtk proxy is an arbitrary-command escape hatch
+          "Bash(rtk proxy*)"
+          # pnpm exec sandbox escapes — block interpreters / shells / rm via pnpm exec
+          "Bash(pnpm exec node*)"
+          "Bash(pnpm exec sh*)"
+          "Bash(pnpm exec bash*)"
+          "Bash(pnpm exec rm*)"
+          # accidental package publish guards
+          "Bash(npm publish*)"
+          "Bash(pnpm publish*)"
+          # Block posting comments/reviews on GitHub on my behalf. `gh pr edit` is
+          # deliberately absent — see permissions.ask below.
+          "Bash(gh pr comment*)"
+          "Bash(gh pr review*)"
+          "Bash(gh pr close*)"
+          "Bash(gh pr merge*)"
+          "Bash(gh issue comment*)"
+          "Bash(gh issue create*)"
+          "Bash(gh issue close*)"
+          "Bash(gh issue edit*)"
+          "Bash(gh api *-f *)"
+          "Bash(gh api *--field *)"
+          "Bash(gh api *-X POST*)"
+          "Bash(gh api *-X PATCH*)"
+          "Bash(gh api *-X PUT*)"
+          "Bash(gh api *-X DELETE*)"
+          "Bash(gh api *--method POST*)"
+          "Bash(gh api *--method PATCH*)"
+          "Bash(gh api *--method PUT*)"
+          "Bash(gh api *--method DELETE*)"
+          "Edit(~/.bashrc)"
+          "Edit(~/.zshrc)"
+          "Edit(~/.ssh/**)"
+          "Read(~/.ssh/**)"
+          "Edit(~/.config/age/**)"
+          "Read(~/.config/age/**)"
+          "Read(~/.gnupg/**)"
+          "Read(~/.aws/**)"
+          "Read(~/.azure/**)"
+          "Read(~/.config/gh/**)"
+          "Read(~/.git-credentials)"
+          "Read(~/.docker/config.json)"
+          "Read(~/.kube/**)"
+          "Read(~/.npmrc)"
+          "Read(~/.npm/**)"
+          # Project-level .npmrc may hold a registry _authToken. Same
+          # project-relative scope as the .env rules below. The Bash patterns work
+          # here and not for .env because rtk refuses to rewrite `.npmrc` reads,
+          # so they run as written.
+          "Read(**/.npmrc)"
+          "Bash(cat *.npmrc*)"
+          "Bash(grep *.npmrc*)"
+          "Bash(head *.npmrc*)"
+          "Bash(tail *.npmrc*)"
+          # Whole env family, .env.example included — usually a placeholder, not
+          # guaranteed to be. `**/` is project-relative, so this guards the project
+          # Claude is working in, not the filesystem. Read tool only: rtk rewrites
+          # `cat .env` into the allowed `rtk read`, so Bash patterns can't work.
+          "Read(**/.env)"
+          "Read(**/.env.*)"
+          "Read(~/.pypirc)"
+          "Read(~/.gem/credentials)"
+          "Read(~/Library/Keychains/**)"
+        ]
+        # Narrower than the sandbox deny: dragged-in screenshots live under T/.
+        ++ lib.optionals pkgs.stdenv.isDarwin [
+          "Read(//private/var/folders/*/*/T/agenix.d/**)"
+          "Read(//var/folders/*/*/T/agenix.d/**)"
+        ];
       permissions.ask = [
         # Editing my own PR's title/body is allowed "with explicit instruction"
         # (per global CLAUDE.md) — so confirm per-use rather than deny outright.
