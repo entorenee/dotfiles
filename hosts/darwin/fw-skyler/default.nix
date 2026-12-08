@@ -11,6 +11,9 @@
     ./home.nix
   ];
   darwinImports = [./darwin.nix];
-  # fw_monorepo's pnpm pin is only relevant on the machine that checks it out.
-  overlays = [(import ../../../overlays/pnpm-pin.nix)];
+  overlays = [
+    # fw_monorepo's pnpm pin is only relevant on the machine that checks it out.
+    (import ../../../overlays/pnpm-pin.nix)
+    (import ../../../overlays/codex-unstable.nix)
+  ];
 }

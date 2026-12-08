@@ -8,6 +8,7 @@
   workYubikeyIdentity = "${config.home.homeDirectory}/.ssh/id_rsa_yubikey_work.pub";
 in {
   imports = [
+    ../../../modules/home/codex
     ./claude.nix
   ];
 
