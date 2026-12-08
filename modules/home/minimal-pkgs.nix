@@ -19,6 +19,7 @@
       ripgrep
       rsync
       tree
+      visidata
     ]
     # z-lua is a shell directory jumper — it belongs with the shell, not with
     # the dev tooling. macOS gets `z` from Homebrew instead (see the zsh
