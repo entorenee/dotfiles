@@ -83,6 +83,12 @@ def isstate:
   or test("/plans/[^/]+\\.md$")
   or test("/\\.claude/projects/[^/]+/memory/");
 
+# Which kind of state. A -progress.md under plans/ is progress, not plan.
+def statecat:
+  if test("/\\.claude/projects/[^/]+/memory/") then "memory"
+  elif endswith("-progress.md") then "progress"
+  else "plan" end;
+
 # Work on the product rather than on the bookkeeping. The first such edit is the
 # line a `bd create` has to beat for indicator 2.
 def isproduct($art):
@@ -95,13 +101,27 @@ def edits:
   [ toolsof[] | select(.name == "Edit" or .name == "Write" or .name == "MultiEdit")
     | .input.file_path? | strings ];
 
+# A plan file created on a branch is that branch's own spec; any other plan
+# edited there belongs to some other piece of work.
+def writes:
+  [ toolsof[] | select(.name == "Write") | .input.file_path? | strings ];
+
 # A `bd create` is credited from its OUTPUT, linked back to a command that ran
 # bd. Matching output alone counts any session that greps an old transcript.
 # The command must have `bd create` in command position — start of a segment,
 # after optional env assignments or `rtk` — because a quoted mention
 # (`rtk rewrite "bd create x"`, `grep 'bd create'`) is not a run.
+#
+# Four output shapes, because agents script bd: the human line, `--json`'s
+# "id" field, `--silent`'s bare ID, and a `NAME=$(bd create --silent)` capture
+# echoed back. Loose shapes can catch a stray token; the caller keeps only IDs
+# carrying the session repo's prefix, and reconciles the rest against bd.
 def created_ids:
-  [ scan("Created issue: ([A-Za-z0-9_.-]+-[A-Za-z0-9.]+)") | .[0] ];
+  [ (scan("Created issue: ([A-Za-z0-9_.-]+-[A-Za-z0-9.]+)") | .[0]),
+    (scan("\"id\":\\s*\"([A-Za-z0-9_.-]+-[A-Za-z0-9.]+)\"") | .[0]),
+    (split("\n")[]
+      | capture("^\\s*(?:[A-Za-z_][A-Za-z0-9_]*=)?(?<id>[A-Za-z0-9_.]+-[A-Za-z0-9.]+)\\s*$")
+      | .id) ];
 
 def isbdcreate:
   test("(^|[;&|(])\\s*([A-Za-z_][A-Za-z0-9_]*=\\S*\\s+)*(rtk\\s+)?bd\\s+create(\\s|$)");
@@ -129,6 +149,7 @@ parse
           correction: (textof | iscorrection),
           inv: invocations,
           edits: edits,
+          writes: writes,
           # Claude-run: a tool_result whose tool_use was a bd create.
           # User-run (`! bd create`): <bash-stdout> following a <bash-input> of one.
           created: (
@@ -185,12 +206,20 @@ parse
       start: ([ $t[] | .ts | numbers ] | min),
       branch_ts: $entered.ts,
       state_edits: ([ $t[] | .edits[] | select(isstate) ] | length),
+      state: ([ $t[] | .edits[] | select(isstate) | statecat ]
+              | {memory: map(select(. == "memory")) | length,
+                 progress: map(select(. == "progress")) | length}),
+      plan_edits: [ $t[] | .edits[] | select(isstate and statecat == "plan") ],
+      plan_writes: ([ $t[] | .writes[] | select(isstate and statecat == "plan") ] | unique),
       handoff_runs: ([ $allinv[] | select(. == "handoff") ] | length),
       reflect_runs: ([ $allinv[] | select(. == "reflect") ] | length),
       prepr_runs: ([ $allinv[] | select(. == "pre-pr") ] | length),
+      typed_turns: ([ $t[] | select(.human) ] | length),
       corrections: ([ $t[] | select(.human and .correction) ] | length),
       prepr_corrections: $prepr_corr,
-      first_create_ts: ([ $t[] | select(.created | length > 0) | .ts ] | min),
       first_product_edit_ts: ([ $t[] | select(any(.edits[]; isproduct($art))) | .ts ] | min),
-      created_ids: ([ $t[] | .created[] ] | unique) }
+      # Earliest sighting of each created ID. Repo filtering happens in the
+      # caller, which knows the repo; first-create time is derived after it.
+      creates: ([ $t[] | .ts as $ts | .created[] | {id: ., ts: $ts} ]
+                | group_by(.id) | map(min_by(.ts))) }
   end

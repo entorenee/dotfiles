@@ -48,6 +48,7 @@ done
 
 TRANSCRIPTS="${SKILL_TRANSCRIPT_DIR:-$HOME/.claude/projects}"
 CONFIG_DIR="${SKILL_CONFIG_DIR:-$HOME/.local/state/dotfiles/active/modules/home/claude/config}"
+BD="${BEADS_TRIAL_BD:-bd}"
 
 # --------------------------------------------------------------------------
 # Repo resolution. A transcript records the cwd, not the repo, and most
@@ -56,8 +57,9 @@ CONFIG_DIR="${SKILL_CONFIG_DIR:-$HOME/.local/state/dotfiles/active/modules/home/
 # as a git checkout, and for a vanished worktree `<primary>.<branch>` try its
 # `<primary>` sibling, which shares the branch refs.
 #
-# Emits cwd<TAB>repo<TAB>checkout; checkout is empty when nothing resolved, in
-# which case repo is the cwd's basename and commit counts are skipped.
+# Emits cwd<TAB>repo<TAB>checkout<TAB>default; checkout is empty when nothing
+# resolved, in which case repo is the cwd's basename and commit counts are
+# skipped. default is the branch origin/HEAD names, empty when unknown.
 # --------------------------------------------------------------------------
 repo_of_checkout() { # $1 = checkout top
   local url
@@ -65,23 +67,46 @@ repo_of_checkout() { # $1 = checkout top
   basename -s .git "$url"
 }
 
+default_of_checkout() { # $1 = checkout top
+  local ref
+  ref=$(git -C "$1" symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || return 0
+  printf '%s' "${ref#refs/remotes/origin/}"
+}
+
+emit_checkout() { # $1 = cwd, $2 = checkout top
+  printf '%s\t%s\t%s\t%s\n' "$1" "$(repo_of_checkout "$2")" "$2" "$(default_of_checkout "$2")"
+}
+
 resolve_repo() { # $1 = cwd
   local p="$1" top base stem
   while [ -n "$p" ] && [ "$p" != "/" ] && [ "$p" != "." ]; do
     if [ -d "$p" ] && top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null); then
-      printf '%s\t%s\t%s\n' "$1" "$(repo_of_checkout "$top")" "$top"
+      emit_checkout "$1" "$top"
       return
     fi
     base=$(basename "$p")
     stem="${base%%.*}"
     if [ -n "$stem" ] && [ "$stem" != "$base" ] && [ -d "$(dirname "$p")/$stem" ] &&
       top=$(git -C "$(dirname "$p")/$stem" rev-parse --show-toplevel 2>/dev/null); then
-      printf '%s\t%s\t%s\n' "$1" "$(repo_of_checkout "$top")" "$top"
+      emit_checkout "$1" "$top"
       return
     fi
     p=$(dirname "$p")
   done
-  printf '%s\t%s\t\n' "$1" "$(basename "$1")"
+  printf '%s\t%s\t\t\n' "$1" "$(basename "$1")"
+}
+
+# --------------------------------------------------------------------------
+# Ground truth from beads. The transcripts only say what an agent printed; the
+# database says what exists. Own issues only (created_by = the checkout's git
+# user.name), since the monorepo database is shared. Emits nothing when the
+# checkout has no beads database, which leaves that repo out of reconciliation.
+# --------------------------------------------------------------------------
+bd_issues() { # $1 = checkout top
+  local who
+  who=$(git -C "$1" config user.name 2>/dev/null)
+  (cd "$1" && "$BD" list --all --json --brief --limit 0 2>/dev/null) |
+    jq -c --arg who "$who" '[ .[]? | {id, created_at, mine: ($who == "" or .created_by == $who)} ]' 2>/dev/null
 }
 
 # --------------------------------------------------------------------------
@@ -145,15 +170,33 @@ snapshot() {
     while IFS= read -r c; do resolve_repo "$c"; done >"$W/repos.tsv"
 
   # Branch pairs and own IDs per repo, so commits are counted once per branch.
+  # An ID counts only under its own repo's prefix: a friction issue filed into
+  # the dotfiles database from a monorepo session is not that branch's issue.
   jq -rn --rawfile repos "$W/repos.tsv" '
     ($repos | split("\n") | map(select(length > 0) | split("\t")
       | {key: .[0], value: {repo: .[1], dir: .[2]}}) | from_entries) as $R
     | [inputs | select(.branch != null and .cwd != null) | . + $R[.cwd]] as $s
-    | ($s | group_by(.repo) | map({key: .[0].repo, value: ([.[].created_ids[]] | unique)})
+    | ($s | group_by(.repo)
+       | map(.[0].repo as $r
+             | {key: $r, value: ([.[].creates[].id | select(startswith($r + "-"))] | unique)})
        | from_entries) as $ids
     | $s | map({repo, dir, branch}) | unique[]
     | [.repo, .dir, .branch, ($ids[.repo] | join("\u001f"))] | @tsv
   ' "$W/window.jsonl" >"$W/pairs.tsv"
+
+  # One beads listing per resolved checkout, keyed by repo.
+  local repo dir issues
+  echo '{}' >"$W/bd.json"
+  cut -f2,3 "$W/repos.tsv" | sort -u | while IFS=$'\t' read -r repo dir; do
+    [ -n "$dir" ] || continue
+    issues=$(bd_issues "$dir")
+    [ -n "$issues" ] || continue
+    jq -c --arg r "$repo" --argjson i "$issues" '. + {($r): $i}' "$W/bd.json" >"$W/bd.next" &&
+      mv "$W/bd.next" "$W/bd.json"
+  done
+
+  local splits_file="$TRIAL/splits.tsv"
+  [ -f "$splits_file" ] || splits_file=/dev/null
 
   : >"$W/commits.tsv"
   while IFS=$'\t' read -r repo dir br ids; do
@@ -174,17 +217,25 @@ snapshot() {
   jq -n \
     --arg host "$HOST" --arg since "$SINCE" --arg until "$UNTIL" \
     --rawfile arms "$arms_file" --rawfile repos "$W/repos.tsv" \
-    --rawfile commits "$W/commits.tsv" \
-    --slurpfile sessions "$W/window.jsonl" \
+    --rawfile commits "$W/commits.tsv" --rawfile splits "$splits_file" \
+    --slurpfile sessions "$W/window.jsonl" --slurpfile bd "$W/bd.json" \
     --argjson lines "$lines" --argjson units "$units" \
     --argjson unreadable "$([ -f "$W/unreadable.txt" ] && wc -l <"$W/unreadable.txt" | tr -d ' ' || echo 0)" '
     def tsv: split("\n") | map(select(length > 0 and (startswith("#") | not)) | split("\t"));
+    def sum(f): map(f) | add // 0;
+    def rate($n; $d): if $d == 0 then null else ($n / $d * 1000 | round) / 1000 end;
+    def iso: if . == null then null else todate end;
 
-    ($repos | tsv | map({key: .[0], value: {repo: .[1], dir: .[2]}}) | from_entries) as $R
+    ($repos | tsv | map({key: .[0], value: {repo: .[1], dir: .[2], default: (.[3] // "")}})
+      | from_entries) as $R
     | ($commits | tsv | map({key: (.[0] + "\t" + .[1]), value: (.[2] | tonumber)}) | from_entries) as $C
     | ($arms | tsv | map(select(.[0] != "repo"))
         | map({repo: .[0], branch: .[1], arm: .[2], date: .[3]})) as $rows
+    | ($splits | tsv | map({date: .[0], label: .[1]}) | sort_by(.date)) as $cuts
+    | $bd[0] as $B
 
+    # The default branch is where scoping and one-off questions happen; folding
+    # it into control buries control branches under short sessions.
     | def armof:
         ((.branch_ts // .start) | strftime("%Y-%m-%d")) as $d
         | . as $s
@@ -192,42 +243,91 @@ snapshot() {
         | if ($live | length) == 0 then "unarmed"
           else ([ $live[] | select(.branch == $s.branch) ] | sort_by(.date) | last)
                as $own
-               | if $own == null then "control" else $own.arm end
+               | if $own != null then $own.arm
+                 elif $s.default != "" and $s.branch == $s.default then "default"
+                 else "control" end
           end;
 
-      def armstats($repo):
-        { branches: (map(.branch) | unique | length),
-          sessions: length,
-          state_edits: (map(.state_edits) | add),
-          handoff_runs: (map(.handoff_runs) | add),
-          reflect_runs: (map(.reflect_runs) | add),
-          corrections: (map(.corrections) | add),
-          prepr_runs: (map(.prepr_runs) | add),
-          prepr_corrections: (map(.prepr_corrections) | add),
-          # Per branch, across all its sessions: an own issue created before
-          # the first edit to product code.
-          issue_before_first_edit: (
-            group_by(.branch)
-            | map( ([ .[].first_create_ts | numbers ] | min) as $c
-                   | ([ .[].first_product_edit_ts | numbers ] | min) as $e
-                   | select($c != null and ($e == null or $c < $e)) )
-            | length),
-          commits_with_issue_id: (
-            map(.branch) | unique | map($C[$repo + "\t" + .] // 0) | add // 0) };
+      # Latest split dated on or before the branch began; "baseline" before any.
+      def cohortof($start):
+        ($start | strftime("%Y-%m-%d")) as $d
+        | ([ $cuts[] | select(.date <= $d) ] | last | .label) // "baseline";
+
+      # One branch, across all its sessions. A plan file is the branch'"'"'s own
+      # when one of these sessions created it.
+      def branchrow($repo):
+        (map(.plan_writes[]) | unique) as $own
+        | ([ .[].plan_edits[] ]) as $plans
+        | ([ .[].creates[] ] | map(select(.id | startswith($repo + "-")))) as $cr
+        | ($cr | map(.ts) | min) as $c
+        | ([ .[].first_product_edit_ts | numbers ] | min) as $e
+        | { branch: .[0].branch,
+            arm: .[0].arm,
+            cohort: cohortof(map(.start) | min),
+            sessions: length,
+            typed_turns: sum(.typed_turns),
+            corrections: sum(.corrections),
+            corrections_per_turn: rate(sum(.corrections); sum(.typed_turns)),
+            state_edits: {
+              memory: sum(.state.memory),
+              progress: sum(.state.progress),
+              plan_own: ($plans | map(select(. as $p | any($own[]; . == $p))) | length),
+              plan_other: ($plans | map(select(. as $p | any($own[]; . == $p) | not)) | length) },
+            first_create: ($c | iso),
+            first_product_edit: ($e | iso),
+            issue_before_first_edit: ($c != null and ($e == null or $c < $e)),
+            credited_ids: ($cr | map(.id) | unique),
+            handoff_runs: sum(.handoff_runs),
+            reflect_runs: sum(.reflect_runs),
+            prepr_runs: sum(.prepr_runs),
+            prepr_corrections: sum(.prepr_corrections),
+            commits_with_issue_id: ($C[$repo + "\t" + .[0].branch] // 0) };
+
+      def armstats:
+        . as $b
+        | { branches: length,
+            sessions: sum(.sessions),
+            state_edits: sum(.state_edits | add),
+            state_edits_by_category: {
+              memory: sum(.state_edits.memory), progress: sum(.state_edits.progress),
+              plan_own: sum(.state_edits.plan_own), plan_other: sum(.state_edits.plan_other) },
+            handoff_runs: sum(.handoff_runs),
+            reflect_runs: sum(.reflect_runs),
+            typed_turns: sum(.typed_turns),
+            corrections: sum(.corrections),
+            corrections_per_turn: rate(sum(.corrections); sum(.typed_turns)),
+            prepr_runs: sum(.prepr_runs),
+            prepr_corrections: sum(.prepr_corrections),
+            issue_before_first_edit: ($b | map(select(.issue_before_first_edit)) | length),
+            commits_with_issue_id: sum(.commits_with_issue_id) };
+
+      # Instrument against database. Report only: a disagreement is a finding
+      # about the transcripts or the database, not something to paper over.
+      def reconcile($repo; $rowsb):
+        if $B[$repo] == null then null
+        else ($rowsb | map(.credited_ids[]) | unique) as $cred
+          | ($B[$repo] | map(.id)) as $all
+          | { uncredited: [ $B[$repo][]
+                            | select(.mine and .created_at[0:10] >= $since and .created_at[0:10] <= $until)
+                            | .id as $i | select(any($cred[]; . == $i) | not) | $i ] | sort,
+              missing: [ $cred[] | . as $i | select(any($all[]; . == $i) | not) ] }
+        end;
 
     { host: $host,
         window: {since: $since, until: $until},
         unreadable_transcripts: $unreadable,
         repos: (
-          [ $sessions[] | . + ($R[.cwd] // {repo: "(no cwd)", dir: ""}) ]
+          [ $sessions[] | . + ($R[.cwd] // {repo: "(no cwd)", dir: "", default: ""}) ]
           | group_by(.repo)
           | map( .[0].repo as $repo
+                 | ( map(select(.branch != null) | . + {arm: armof})
+                     | group_by([.branch, .arm]) | map(branchrow($repo)) ) as $rowsb
                  | { key: $repo,
                      value: {
-                       arms: ( map(select(.branch != null) | . + {arm: armof})
-                               | group_by(.arm)
-                               | map({key: .[0].arm, value: armstats($repo)})
-                               | from_entries ),
+                       arms: ( $rowsb | group_by(.arm)
+                               | map({key: .[0].arm, value: armstats}) | from_entries ),
+                       branches: ($rowsb | sort_by(.arm, .branch)),
+                       reconcile: reconcile($repo; $rowsb),
                        unattributed_sessions: (map(select(.branch == null)) | length) } } )
           | from_entries ),
         harness: {skill_lines: $lines, units: $units} }
@@ -256,6 +356,31 @@ if [ "$MODE" = selftest ]; then
   printf 'fx\tfeat/control\tcontrol\t2026-11-01\n' >>"$TRIAL/arms.tsv"
   printf 'fx\tfeat/foreign\tbeads\t2026-11-01\n' >>"$TRIAL/arms.tsv"
   printf 'fx\tfeat/scoped\tbeads\t2026-11-16\n' >>"$TRIAL/arms.tsv"
+  for b in silent json capture xprefix; do
+    printf 'gx\tfeat/%s\tbeads\t2026-11-01\n' "$b" >>"$TRIAL/arms.tsv"
+  done
+  printf 'gx\tfeat/ctl\tcontrol\t2026-11-01\n' >>"$TRIAL/arms.tsv"
+  printf 'date\tlabel\n2026-11-18\thabit\n' >"$TRIAL/splits.tsv"
+
+  # gx is a real checkout, so it resolves a default branch and a beads listing.
+  # The stub bd stands in for the database: gx-unc exists but no transcript
+  # credits it, gx-gone is credited but absent, and gx-mate (someone else's)
+  # and gx-old (before the window) must not count as uncredited.
+  GX="$T/gx"
+  mkdir -p "$GX" "$T/bin"
+  git -C "$GX" init -q
+  git -C "$GX" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+  git -C "$GX" config user.name tester
+  jq -n '[
+    {id: "gx-sil", created_at: "2026-11-17T10:02:00Z", created_by: "tester"},
+    {id: "gx-json", created_at: "2026-11-19T10:02:00Z", created_by: "tester"},
+    {id: "gx-cap", created_at: "2026-11-19T11:02:00Z", created_by: "tester"},
+    {id: "gx-unc", created_at: "2026-11-20T00:00:00Z", created_by: "tester"},
+    {id: "gx-mate", created_at: "2026-11-20T00:00:00Z", created_by: "someone"},
+    {id: "gx-old", created_at: "2026-08-01T00:00:00Z", created_by: "tester"}]' >"$T/bin/issues.json"
+  printf '#!/bin/sh\ncat "%s"\n' "$T/bin/issues.json" >"$T/bin/bd"
+  chmod +x "$T/bin/bd"
+  BD="$T/bin/bd"
 
   # Record builders. $BR is the session's gitBranch ("" omits the field);
   # every record gets the next minute so ordering is explicit. N is bumped in
@@ -368,6 +493,52 @@ if [ "$MODE" = selftest ]; then
   SID=other DAY=2026-11-14T11 BR=main CWD=/nonexistent/other N=0
   { human "that's wrong"; } >"$T/projects/-fx/other.jsonl"
 
+  # gx: the three scripted create shapes, a foreign-prefix create, a default
+  # branch session, a control branch, and own-versus-other plan files.
+  CWD="$GX"
+  SID=silent DAY=2026-11-17T10 BR=feat/silent N=0
+  {
+    human "plan it"
+    tool Bash '{"command":"bd create \"s\" -t epic --silent"}' g1
+    result g1 "gx-sil"
+    tool Write '{"file_path":"/art/gx/plans/2026-11-17-silent.md"}' g2
+    edit /art/gx/plans/2026-11-17-silent.md
+    edit /art/gx/plans/2026-10-01-other-project.md
+    edit "$GX/src/a.ts"
+  } >"$T/projects/-fx/gx-silent.jsonl"
+  SID=json DAY=2026-11-19T10 BR=feat/json N=0
+  {
+    human "plan it"
+    tool Bash '{"command":"bd create \"j\" --json | grep id"}' g3
+    result g3 '  "id": "gx-json",'
+    edit "$GX/src/b.ts"
+  } >"$T/projects/-fx/gx-json.jsonl"
+  SID=capture DAY=2026-11-19T11 BR=feat/capture N=0
+  {
+    human "plan it"
+    tool Bash '{"command":"EPIC=$(bd create \"e\" --silent) && echo \"epic=$EPIC\" && bd create \"c\" --parent \"$EPIC\" --silent"}' g4
+    result g4 "$(printf 'epic=gx-cap\ngx-gone')"
+    edit "$GX/src/c.ts"
+  } >"$T/projects/-fx/gx-capture.jsonl"
+  SID=xprefix DAY=2026-11-19T12 BR=feat/xprefix N=0
+  {
+    human "note friction"
+    tool Bash '{"command":"BEADS_DIR=/x bd create \"f\" -l friction"}' g5
+    result g5 "✓ Created issue: dotfiles-a88 — f"
+    edit "$GX/src/d.ts"
+  } >"$T/projects/-fx/gx-xprefix.jsonl"
+  SID=gxdev DAY=2026-11-19T13 BR=develop N=0
+  {
+    human "quick question"
+    human "no, that's wrong"
+  } >"$T/projects/-fx/gx-develop.jsonl"
+  SID=gxctl DAY=2026-11-19T14 BR=feat/ctl N=0
+  {
+    human "start"
+    human "that's wrong"
+  } >"$T/projects/-fx/gx-ctl.jsonl"
+  CWD=/nonexistent/fx
+
   # Subagent transcripts carry no human and must be skipped wholesale.
   mkdir -p "$T/projects/-fx/control/subagents"
   SID=control DAY=2026-11-11T12 BR=feat/control CWD=/nonexistent/fx N=0
@@ -408,6 +579,25 @@ if [ "$MODE" = selftest ]; then
   check "ungated repo is unarmed" '.repos.other.arms | keys' '["unarmed"]'
   check "subagent transcript skipped" "$C.sessions" 2
   check "no unreadable transcripts" ".unreadable_transcripts" 0
+
+  G='.repos.gx'
+  row() { printf '%s.branches[] | select(.branch == "%s")' "$G" "$1"; }
+  check "gx: --silent, --json and NAME=X creates beat the first edit; foreign prefix does not" \
+    "$G.arms.beads.issue_before_first_edit" 3
+  check "gx: --silent bare ID credited" "$(row feat/silent).credited_ids" '["gx-sil"]'
+  check "gx: --json id line credited" "$(row feat/json).credited_ids" '["gx-json"]'
+  check "gx: NAME=X capture and bare child credited" "$(row feat/capture).credited_ids" '["gx-cap","gx-gone"]'
+  check "gx: another repo's ID is not this branch's" "$(row feat/xprefix).credited_ids" '[]'
+  check "gx: own plan vs another plan" "$(row feat/silent).state_edits" \
+    '{"memory":0,"progress":0,"plan_own":2,"plan_other":1}'
+  check "gx: default branch is its own arm" "$G.arms.default.sessions" 1
+  check "gx: control excludes the default branch" "$G.arms.control.branches" 1
+  check "gx: corrections per typed turn" "$G.arms.control.corrections_per_turn" 0.5
+  check "gx: cohort before the first split" "$(row feat/silent).cohort" '"baseline"'
+  check "gx: cohort from splits.tsv" "$(row feat/json).cohort" '"habit"'
+  check "gx: reconcile — own, in-window, uncredited" "$G.reconcile.uncredited" '["gx-unc"]'
+  check "gx: reconcile — credited but absent from bd" "$G.reconcile.missing" '["gx-gone"]'
+  check "fx: no checkout, no reconciliation" ".repos.fx.reconcile" null
 
   rm -r "$T"
   printf '%d passed, %d failed\n' "$pass" "$fail"
