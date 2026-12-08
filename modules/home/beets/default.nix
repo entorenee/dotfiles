@@ -28,6 +28,19 @@
     text = builtins.readFile ./scripts/beets-random.sh;
   };
 
+  # See scripts/lb-listens.py. The cache it keeps is what lbimport reads.
+  listenCache = "${config.xdg.stateHome}/listenbrainz";
+  lbListens = pkgs.writeShellApplication {
+    name = "lb-listens";
+    runtimeInputs = [pkgs.python3];
+    runtimeEnv = {
+      LISTENBRAINZ_SECRET = config.age.secrets.beets-listenbrainz.path;
+      STATE_DIR = listenCache;
+      SCRIPT = "${./scripts/lb-listens.py}";
+    };
+    text = ''python3 -I "$SCRIPT" "$@"'';
+  };
+
   hasNas = config.age.secrets ? mpd-password;
 in {
   # The Rockbox player sync scripts: rockbox-sync, rockbox-scrobble and
@@ -222,8 +235,9 @@ in {
     mode = "0400";
   };
 
-  # Daily: pull ListenBrainz plays, then rebuild every playlist and draw a new
-  # Random one. splupdate runs unconditionally because `auto` only rewrites
+  # Daily: refresh the local listen cache and import plays from it (a bare
+  # `lbimport` refetches the whole history), then rebuild every playlist and
+  # draw a new Random one. splupdate runs unconditionally because `auto` only rewrites
   # playlists a changed track matches, so a quiet day would never age
   # anything out of Recently Added.
   # Linux only, since the one consumer is the NAS MPD, which hester-prynne
@@ -240,7 +254,8 @@ in {
       ExecStart = toString (pkgs.writeShellScript "beets-refresh" ''
         set -eu
         status=0
-        ${lib.getExe' config.programs.beets.package "beet"} lbimport
+        ${lib.getExe lbListens}
+        ${lib.getExe' config.programs.beets.package "beet"} lbimport -f ${listenCache}/listens.zip
         ${lib.optionalString hasNas ''
           ${lib.getExe' config.programs.beets.package "beet"} mpdrating || status=$?
         ''}
