@@ -31,5 +31,10 @@ exclude_commands = [
   # Rewriting after auto-mode has reviewed the call (curl with allowed_domains
   # always gets reviewed) voids the approval: "a hook changed this call's input".
   "curl",
+  # `rtk vitest` reports "PASS (0) FAIL (0)" for a single file, hiding the result.
+  "vitest",
+  "npx vitest",
+  "pnpm exec vitest",
+  "pnpm vitest",
 ]
 transparent_prefixes = []

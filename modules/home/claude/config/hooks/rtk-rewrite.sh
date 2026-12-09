@@ -43,6 +43,11 @@ if [ -z "$CMD" ]; then
   exit 0
 fi
 
+# Auto mode already reviewed these; rewriting any segment voids that review.
+if echo "$INPUT" | jq -e '(.tool_input.allowed_domains // [] | length > 0) or (.tool_input.dangerouslyDisableSandbox == true)' >/dev/null; then
+  exit 0
+fi
+
 # Delegate all rewrite + permission logic to the Rust binary.
 REWRITTEN=$(rtk rewrite "$CMD" 2>/dev/null)
 EXIT_CODE=$?
