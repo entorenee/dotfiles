@@ -61,7 +61,7 @@
     "www.gh-dash.dev"
   ];
 in {
-  imports = [./friction-log ./excluded.nix];
+  imports = [./friction-log ./excluded.nix ./agenix-deny.nix];
 
   programs.claude-code = {
     enable = true;
@@ -182,8 +182,7 @@ in {
       sandbox.filesystem.denyRead = [
         # The age identity decrypts every secret this machine is sent, so it
         # outranks any single credential the entries around it protect. The
-        # decrypted keys need no entry: agenix writes them to a runtime dir
-        # outside every allowRead.
+        # decrypted secrets are denied in ./agenix-deny.nix.
         "~/.config/age"
       ];
       sandbox.filesystem.allowRead = [artifactsRoot];
