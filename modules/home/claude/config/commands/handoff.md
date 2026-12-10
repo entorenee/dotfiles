@@ -67,7 +67,7 @@ has to do or decide before resuming. Keep it short: they're leaving.
 A cold session resumes from `bd ready` and `bd show`, so state written anywhere else is read by
 nobody.
 
-- Put the four parts of Step 3 into `bd update <in-progress id> --notes "..."`. If no issue is in
+- Put the four parts of Step 3 into `bd update <in-progress id> --append-notes "..."`. If no issue is in
   progress for this work, create one first.
 - `bd close` each phase finished this session, with its commit hash in `--reason`. A phase the user
   has not committed stays open, with what is uncommitted in its notes.

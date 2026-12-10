@@ -97,6 +97,10 @@ in {
             }
             {
               type = "command";
+              command = "~/.claude/hooks/bd-notes-guard.sh";
+            }
+            {
+              type = "command";
               command = "~/.claude/hooks/rtk-rewrite.sh";
             }
           ];
@@ -424,12 +428,6 @@ in {
         # equivalent). A `Bash(rtk git add*)` twin was removed 2026-08-19 as
         # unreachable — its comment claimed exit 3, which measurement disproved.
         "Bash(git add*)"
-        # --notes replaces the field wholesale and only warns afterwards; use
-        # --append-notes, which these don't match (one hyphen before "notes").
-        # --design has no append form, so it is an ask rule below instead.
-        # rtk passes bd through (exit 1).
-        "Bash(bd update *--notes *)"
-        "Bash(bd update *--notes=*)"
         # rtk proxy is an arbitrary-command escape hatch
         "Bash(rtk proxy*)"
         # pnpm exec sandbox escapes — block interpreters / shells / rm via pnpm exec
@@ -503,11 +501,6 @@ in {
         # this to `rtk gh pr edit …`, which this rule cannot match and
         # `Bash(rtk *)` in allow can — the prompt then disappears silently.
         "Bash(gh pr edit*)"
-        # bd --design replaces the field wholesale and has no append form, so a
-        # deny left legitimate edits unrecoverable (dotfiles-apu). Confirm instead.
-        "Bash(bd update *--design *)"
-        "Bash(bd update *--design=*)"
-        "Bash(bd update *--design-file*)"
         # Interpreter one-liners used as a file-inspection shortcut — the Read
         # tool is cheaper, so confirm per-use rather than reaching for these by
         # reflex. An ask rule prompts even in auto mode, and is
