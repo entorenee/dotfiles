@@ -35,9 +35,13 @@
     # Custom navi cheatsheets
     navi-cheatsheets = {
       url = "path:./modules/home/navi";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    tmux-powerkit.url = "github:fabioluciano/tmux-powerkit";
+    tmux-powerkit = {
+      url = "github:fabioluciano/tmux-powerkit";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     worktrunk = {
       url = "github:max-sixty/worktrunk";
@@ -48,7 +52,10 @@
     # consumer, modules/home/fonts, so hosts that never import that module
     # never authenticate to GitHub to evaluate. See that file for why.
 
-    nixos-hardware.url = "github:nixos/nixos-hardware";
+    nixos-hardware = {
+      url = "github:nixos/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     yubikey-guide = {
       url = "github:drduh/yubikey-guide";
