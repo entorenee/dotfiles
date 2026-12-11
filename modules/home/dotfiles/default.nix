@@ -21,8 +21,17 @@
     runtimeEnv.LAZY_RUN = lazyRun;
     text = builtins.readFile ./scripts/dot-sync.sh;
   };
+
+  # See scripts/dot-bump.sh. nix is not pinned either: the bump should use the
+  # host's own nix.
+  dotBump = pkgs.writeShellApplication {
+    name = "dot-bump";
+    runtimeInputs = [pkgs.git pkgs.coreutils];
+    runtimeEnv.LAZY_RUN = lazyRun;
+    text = builtins.readFile ./scripts/dot-bump.sh;
+  };
 in {
-  home.packages = [dotSync];
+  home.packages = [dotSync dotBump];
 
   # `link ./config` from any module in this repo: a live symlink through the
   # pointer where the machine has a checkout, a store copy where it does not.
