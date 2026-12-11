@@ -167,6 +167,7 @@ in {
         NODE_OPTIONS = "--dns-result-order=ipv4first";
         MY_AGENT_ARTIFACTS_ROOT = artifactsRoot;
       };
+      autoCompactWindow = "auto";
       sandbox.enabled = true;
       # Without this a sandbox that fails to start degrades to no sandbox at all
       # with only a warning, so every boundary below silently stops applying.
