@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   repoRoot = ../../..;
@@ -8,7 +9,21 @@
   # (a worktree) repoints them all by moving this symlink. Eval stays pure: the
   # store only ever records this fixed path, never where it resolves.
   pointer = "${config.xdg.stateHome}/dotfiles/active";
+
+  # nvim is deliberately not a runtimeInput: the scripts must drive the
+  # configured editor on PATH, the one the lockfile belongs to.
+  lazyRun = "${./scripts/lazy-run.lua}";
+
+  # See scripts/dot-sync.sh; `make rebuild` runs it after the switch.
+  dotSync = pkgs.writeShellApplication {
+    name = "dot-sync";
+    runtimeInputs = [pkgs.coreutils pkgs.diffutils];
+    runtimeEnv.LAZY_RUN = lazyRun;
+    text = builtins.readFile ./scripts/dot-sync.sh;
+  };
 in {
+  home.packages = [dotSync];
+
   # `link ./config` from any module in this repo: a live symlink through the
   # pointer where the machine has a checkout, a store copy where it does not.
   lib.dotfiles.link = path:

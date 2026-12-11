@@ -56,10 +56,11 @@ rebuild:
 		nix run home-manager -- --extra-experimental-features 'nix-command flakes' \
 			switch -b hm-backup --flake ".#$$host"; \
 	fi
-
-## Update the flake.lock file
-update:
-	nix flake update --flake .
+	@# Plugin trouble is not a failed rebuild: warn, and leave the exit status alone.
+	@rc=0; dot-sync || rc=$$?; \
+	if [ "$$rc" -ne 0 ]; then \
+		echo "warning: dot-sync failed (exit $$rc); plugins were not restored. Rerun dot-sync once the cause is fixed." >&2; \
+	fi
 
 ## View previous generations (nix-darwin system profile on Darwin, home-manager on Linux)
 generations:
