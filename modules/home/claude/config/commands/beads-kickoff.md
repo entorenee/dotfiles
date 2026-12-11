@@ -30,7 +30,8 @@ Use `$ARGUMENTS` if given. Otherwise look in `$ARTIFACTS/plans/` (resolved per t
 ## 3. Check for existing beads state
 
 `bd search "<plan title>"` and `bd list --all --desc-contains "<ticket ID>"`. If an epic for this plan already exists,
-report it and stop: this is a resume, so read it with `bd show` instead.
+report it, `bd update <epic> --claim` if it is unclaimed, and stop: this is a resume, so read
+it with `bd show` instead.
 
 ## 4. Move the plan into bd — before any product edit
 
@@ -44,6 +45,7 @@ first. Long inline text gets refused.
 - One child per phase (`--parent=<epic>`), titled from the phase heading, with the phase's
   steps, commit boundary and QA items in `-d`.
 - `bd dep add` so each phase depends on the one before it.
+- `bd update <epic> --claim`. An unclaimed epic stays in `bd ready` while its worktree exists.
 
 Then compare each stored field with its source, byte for byte. Comparing lengths does not
 work: `wc -c` counts bytes and jq counts characters, so any em dash reads as a mismatch.
@@ -65,6 +67,7 @@ the working rules for the rest of the branch:
   file comes back.
 - Progress, decisions, deviations and QA results go in `bd update --append-notes`; finished
   phases get `bd close`. None of it goes in memory.
+- `bd update <phase> --claim` when starting a phase.
 - Phase boundaries are still commit stops; name the issue ID when handing back.
 
 Stop there. Do not start the first phase.
