@@ -1,4 +1,13 @@
-{...}: {
+{pkgs, ...}: let
+  brewUpkeep = pkgs.writeShellApplication {
+    name = "brew-upkeep";
+    # No brew: it is the host's own install, outside Nix, so it comes from PATH.
+    runtimeInputs = [pkgs.coreutils];
+    text = builtins.readFile ./scripts/brew-upkeep.sh;
+  };
+in {
+  environment.systemPackages = [brewUpkeep];
+
   # Identity taps/brews/casks live in the role a host names in its
   # `darwinImports`; these are `listOf str`, so the definitions concatenate.
   homebrew = {
