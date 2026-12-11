@@ -59,7 +59,7 @@ MAJOR_1=$(mktemp)
 MAJOR_2_PLUS=$(mktemp)
 ZERO_X=$(mktemp)
 
-trap "rm -f $PATCH_ONLY $MINOR_ONLY $MAJOR_1 $MAJOR_2_PLUS $ZERO_X" EXIT
+trap 'rm -f "$PATCH_ONLY" "$MINOR_ONLY" "$MAJOR_1" "$MAJOR_2_PLUS" "$ZERO_X"' EXIT
 
 TOTAL=0
 

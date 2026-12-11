@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # `rockbox-scrobble [card]`: submits the player's playback.log to
 # ListenBrainz, then moves it off the card into ~/.local/state. Each line is
 # end-time:elapsed-ms:length-ms:path with no tags, so metadata comes from

@@ -90,7 +90,7 @@ cleanup:
 # Two lists because the linters are devShell-only, while the formatters are also
 # on PATH via roles/home/base.nix. `nix develop` provides both.
 FMT_TOOLS = alejandra yamlfmt shfmt stylua taplo prettier
-LINT_TOOLS = statix deadnix actionlint
+LINT_TOOLS = statix deadnix actionlint shellcheck
 
 # Fail once with the fix, rather than with a "command not found" per tool.
 define require_tools
@@ -107,13 +107,10 @@ endef
 
 # Tracked files only, matching what a flake can actually see. A bare '*.sh'
 # would miss the extensionless scripts, hence SH_FILES' three pathspecs.
-#
-# The shfmt exclusion stops `make fmt` dying outright: zsh syntax shfmt cannot
-# parse is a hard error rather than a skip (update-all is the one that trips it
-# today; the other three excluded scripts parse clean under the bash fallback,
-# and are excluded anyway because formatting zsh by bash rules is a latent
-# hazard). There is no .json list for an unrelated reason: Karabiner,
-# OrcaSlicer and Obsidian rewrite theirs.
+# Every script is bash or sh: shfmt and shellcheck both hard-error on zsh, so
+# a zsh script would fail `make check` rather than be skipped. There is no
+# .json list for an unrelated reason: Karabiner, OrcaSlicer and Obsidian
+# rewrite theirs.
 #
 # Markdown has no variable here on purpose. These lists are word-split, and
 # templates/obsidian/sample-vault/Templates/ holds nine filenames with spaces —
@@ -123,11 +120,7 @@ NIX_FILES := $(shell git ls-files '*.nix')
 YAML_FILES := $(shell git ls-files '*.yml' '*.yaml')
 LUA_FILES := $(shell git ls-files '*.lua')
 TOML_FILES := $(shell git ls-files '*.toml')
-SH_FILES := $(shell git ls-files '*.sh' 'modules/home/bins/bin/*' '.githooks/*' \
-	':!modules/home/bins/bin/dot-apply' \
-	':!modules/home/bins/bin/dot-clean' \
-	':!modules/home/bins/bin/dot-update' \
-	':!modules/home/bins/bin/update-all')
+SH_FILES := $(shell git ls-files '*.sh' 'modules/home/bins/bin/*' '.githooks/*')
 
 # yamlfmt's own lookup ends at ~/.config/yamlfmt/.yamlfmt, which exists only
 # where home-manager deployed it — so unnamed, CI formats at yamlfmt's defaults
@@ -157,11 +150,14 @@ fmt-check:
 	@taplo fmt --check $(TOML_FILES)
 	@git ls-files -z '*.md' | xargs -0 prettier --check --log-level warn
 
-## Lint Nix sources and GitHub workflows (needs `nix develop`)
+## Lint Nix sources, shell scripts and GitHub workflows (needs `nix develop`)
 lint:
 	$(call require_tools,$(LINT_TOOLS))
 	@statix check .
 	@deadnix --fail $(NIX_FILES)
+	@# writeShellApplication bodies have no shebang; each declares its shell with
+	@# a `# shellcheck shell=bash` directive instead.
+	@shellcheck -S warning $(SH_FILES)
 	@# actionlint hard-errors rather than no-opping when there is nothing to lint.
 	@if [ -d .github/workflows ]; then actionlint; fi
 

@@ -1,12 +1,12 @@
-#!/usr/bin/env zsh -i
+#!/usr/bin/env bash
 
-local NOW=$(date +"%Y-%m-%d-%H-%M-%S")
-local LOGS="/tmp/update-all-$NOW.txt"
-local SYSTEM=$(uname -s)
-echo -e "$NOW\n" >>$LOGS
+NOW=$(date +"%Y-%m-%d-%H-%M-%S")
+LOGS="/tmp/update-all-$NOW.txt"
+SYSTEM=$(uname -s)
+printf '%s\n\n' "$NOW" >>"$LOGS"
 
-function logTask() {
-  echo -e "\n$1\n" >>$LOGS
+logTask() {
+  printf '\n%s\n\n' "$1" >>"$LOGS"
   echo "$1"
 }
 
@@ -20,27 +20,27 @@ gum spin --spinner moon --title "🧰 mason.nvim updating" -- nvim --headless "+
 logTask "✅ 🧰 mason.nvim updated"
 
 # Only update Homebrew on Mac systems
-if [[ $SYSTEM == "Darwin" ]] then;
+if [[ $SYSTEM == "Darwin" ]]; then
   # Homebrew updates
-  gum spin --spinner moon --title "🍻 homebrew updating" --show-output brew update >>$LOGS
+  gum spin --spinner moon --title "🍻 homebrew updating" --show-output brew update >>"$LOGS"
   logTask "✅ 🍻homebrew updated"
 
-  local OUTDATED=$(brew outdated)
+  OUTDATED=$(brew outdated)
   logTask "Brew outdated: $OUTDATED"
 
-  if test -n "$OUTDATED"; then
-    gum spin --spinner moon --title "🍻 homebrew upgrading" --show-output brew upgrade >>$LOGS
+  if [[ -n $OUTDATED ]]; then
+    gum spin --spinner moon --title "🍻 homebrew upgrading" --show-output brew upgrade >>"$LOGS"
     logTask "✅ 🍻 homebrew upgraded"
 
-    gum spin --spinner moon --title "🍻 homebrew cleanup" --show-output brew cleanup >>$LOGS
+    gum spin --spinner moon --title "🍻 homebrew cleanup" --show-output brew cleanup >>"$LOGS"
     logTask "✅ 🍻 homebrew cleaned"
   else
     logTask "No outdated brew packages"
   fi
 
-  gum spin --spinner moon --title "🍻 homebrew doctoring" --show-output brew doctor >>$LOGS
+  gum spin --spinner moon --title "🍻 homebrew doctoring" --show-output brew doctor >>"$LOGS"
   logTask "✅ 🍻 homebrew doctored"
 fi
 
 logTask "✅ 💻 update logs captured in $LOGS"
-man $LOGS
+man "$LOGS"

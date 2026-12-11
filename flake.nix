@@ -105,6 +105,7 @@
         alejandra
         deadnix
         prettier
+        shellcheck
         shfmt
         statix
         stylua

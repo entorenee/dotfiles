@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-docker rm -f -v $(docker ps -aq)
+docker ps -aq | xargs -r docker rm -f -v
 
-docker rmi -f $(docker images -q)
+docker images -q | xargs -r docker rmi -f
 
-docker volume rm $(docker volume ls -q)
+docker volume ls -q | xargs -r docker volume rm
 
-docker network rm $(docker network ls -q)
+docker network ls -q | xargs -r docker network rm

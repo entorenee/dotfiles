@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # `rockbox-playlists <desktop-dir> <card-dir>`: two-way sync of the playlist
 # folders. The desktop holds Foo.m3u with artists/… entries, as MPD reads and
 # writes them; the card holds Foo.m3u8 with ../artists/…. Everything below

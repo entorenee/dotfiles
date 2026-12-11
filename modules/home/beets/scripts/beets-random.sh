@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # `beets-random`: rewrites the random playlist in ~/Music/playlists with two
 # hours of tracks, each album artist equally likely, so a prolific artist
 # doesn't crowd out the rest. Entries read artists/…, matching the

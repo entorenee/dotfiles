@@ -1,4 +1,0 @@
-#!/usr/bin/env zsh
-
-# git add ~/dotfiles/main
-darwin-rebuild switch --flake "/Users/$SUDO_USER/.local/state/dotfiles/active#$(hostname -s)"

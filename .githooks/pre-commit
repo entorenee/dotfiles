@@ -77,21 +77,14 @@ check nix alejandra --check -- '*.nix'
 # -conf, because yamlfmt's config lives in a home-manager module rather than at
 # the repo root and is otherwise only found via ~/.config. Match the Makefile.
 check yaml yamlfmt -lint -quiet -conf modules/home/yamlfmt/config/.yamlfmt -- '*.yml' '*.yaml'
-# The zsh scripts in modules/home/bins/bin are excluded: shfmt parses
-# sh/bash/mksh/bats, and zsh-specific syntax it cannot parse is a hard error
-# rather than a skip — update-all is the one that currently trips it. The other
-# three parse clean under shfmt's bash fallback; they are excluded anyway,
-# because formatting zsh by bash rules is a latent hazard. Keep in step with
-# SH_FILES.
+# Keep in step with SH_FILES.
 #
 # -d, not -l, to match the Makefile. Both exit 1 on the shfmt this config
 # installs, but -l's non-zero exit on a difference is a later addition than
 # -d's, and check() discards output on success — so a hook that resolved an
 # older shfmt from PATH would pass silently on unformatted shell. -d also
 # prints the diff rather than a bare filename.
-check shell shfmt -d -- '*.sh' 'modules/home/bins/bin/*' '.githooks/*' \
-  ':!modules/home/bins/bin/dot-apply' ':!modules/home/bins/bin/dot-clean' \
-  ':!modules/home/bins/bin/dot-update' ':!modules/home/bins/bin/update-all'
+check shell shfmt -d -- '*.sh' 'modules/home/bins/bin/*' '.githooks/*'
 check lua stylua --check -- '*.lua'
 check toml taplo fmt --check -- '*.toml'
 # All tracked markdown, the Obsidian sample vault included. Its nine

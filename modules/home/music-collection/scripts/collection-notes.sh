@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Add a vault note for every beets album that lacks one. Dry-run by default,
 # listing albums whose matched edition isn't the owned medium; pass --write.
 # Field order must match FIELDS in beets-to-vault.py.

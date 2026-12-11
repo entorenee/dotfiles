@@ -1,3 +1,0 @@
-#!/usr/bin/env zsh
-
-nix-collect-garbage -d --delete-older-than 14d

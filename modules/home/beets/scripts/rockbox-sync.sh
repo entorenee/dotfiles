@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # `rockbox-sync [card]`: mirrors ~/Music/artists onto the player's card root,
 # copy-only, so a track removed here stays on the card until deleted by hand.
 # Playlists go through rockbox-playlists: generated ones are copied over,
