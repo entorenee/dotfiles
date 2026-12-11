@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # Repoint the dotfiles active-checkout pointer. Mutable config links follow it
 # at once; store-backed config still needs `make rebuild` from that checkout.
 #
@@ -6,7 +6,9 @@
 #   dot-use <path|name>                a name resolves under ~/dotfiles (main, main.feat-x)
 #   dot-use --if-live <gone> <primary> worktrunk pre-remove: repoint to <primary>
 #                                      only if <gone> is live; never fails the removal
-set -eu
+#
+# Strict mode comes from writeShellApplication; `make rebuild` runs this file
+# by repo path, before any build exists, under `bash -euo pipefail`.
 
 pointer="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/active"
 container="$HOME/dotfiles"
@@ -53,10 +55,10 @@ if [ "$1" = "--if-live" ]; then
   live="$(readlink -f "$pointer" 2>/dev/null)" || exit 0
   gone="$(readlink -f "$2" 2>/dev/null)" || exit 0
   [ "$live" = "$gone" ] || exit 0
-  primary="$(resolve "$3")" && is_checkout "$primary" || {
+  if ! primary="$(resolve "$3")" || ! is_checkout "$primary"; then
     echo "dotfiles: removing the live checkout and $3 is not one; run dot-use" >&2
     exit 0
-  }
+  fi
   point "$primary"
   exit 0
 fi

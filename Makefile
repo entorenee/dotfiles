@@ -48,7 +48,7 @@ rebuild:
 		echo "Quit them and retry, or override with: make rebuild FORCE=1"; \
 		exit 1; \
 	fi
-	@modules/home/bins/bin/dot-use "$(CURDIR)"
+	@bash -euo pipefail modules/home/dotfiles/scripts/dot-use.sh "$(CURDIR)"
 	@host="$$(hostname -s)"; \
 	if [ "$$(uname)" = "Darwin" ]; then \
 		sudo darwin-rebuild switch --flake ".#$$host"; \
@@ -121,7 +121,7 @@ NIX_FILES := $(shell git ls-files '*.nix')
 YAML_FILES := $(shell git ls-files '*.yml' '*.yaml')
 LUA_FILES := $(shell git ls-files '*.lua')
 TOML_FILES := $(shell git ls-files '*.toml')
-SH_FILES := $(shell git ls-files '*.sh' 'modules/home/bins/bin/*' '.githooks/*')
+SH_FILES := $(shell git ls-files '*.sh' '.githooks/*')
 
 # yamlfmt's own lookup ends at ~/.config/yamlfmt/.yamlfmt, which exists only
 # where home-manager deployed it — so unnamed, CI formats at yamlfmt's defaults

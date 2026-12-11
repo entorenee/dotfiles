@@ -1,27 +1,10 @@
-#!/bin/bash
-
-# Dependency Analysis Script
+# shellcheck shell=bash
+# Analyze outdated npm dependencies and categorize them by version difference.
 #
-# Analyzes outdated dependencies and categorizes them by version difference.
-#
-# Usage:
-#   analyze-dependencies.sh [path-to-project]
-#
-# If no path is provided, runs in current directory.
-# Requires: jq
+#   analyze-npm-deps [path-to-project]    defaults to the current directory
 
-set -e
-
-# Check for jq
-if ! command -v jq &>/dev/null; then
-  echo "Error: jq is required but not installed."
-  echo "Install with: brew install jq"
-  exit 1
-fi
-
-# Change to project directory if provided
-if [ -n "$1" ]; then
-  cd "$1" || exit 1
+if [ -n "${1:-}" ]; then
+  cd "$1" || exit
 fi
 
 echo "Running npm outdated..."
@@ -37,7 +20,7 @@ fi
 
 # Parse versions and categorize
 parse_version() {
-  echo "$1" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' | head -1
+  echo "$1" | { grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true; } | head -1
 }
 
 get_major() {
@@ -131,7 +114,7 @@ ZERO_X_COUNT=$(count_file "$ZERO_X")
 # Print formatted table
 print_table() {
   local file=$1
-  local show_behind=$2
+  local show_behind=${2:-}
 
   if [ ! -s "$file" ]; then
     echo "  (none)"

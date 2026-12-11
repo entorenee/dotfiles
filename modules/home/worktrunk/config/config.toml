@@ -28,10 +28,11 @@ copy = "wt step copy-ignored"
 exclude = [".beads/"]
 
 # Global, so it fires for every repo; dot-use is a no-op unless the worktree
-# being removed is the live dotfiles checkout. Store path via ~/.local/bin, not
-# the pointer — the pointer may be the very worktree going away.
+# being removed is the live dotfiles checkout. The store copy on PATH, not the
+# pointer — the pointer may be the very worktree going away. Bare, because the
+# home-manager profile's bin differs by platform.
 [pre-remove]
-dotfiles-pointer = '"$HOME/.local/bin/dot-use" --if-live "{{ worktree_path }}" "{{ primary_worktree_path }}"'
+dotfiles-pointer = 'dot-use --if-live "{{ worktree_path }}" "{{ primary_worktree_path }}"'
 
 [post-switch]
 tmux = "$HOME/.local/state/dotfiles/active/modules/home/worktrunk/hooks/tmux-switch.sh {{ branch | sanitize }} {{ worktree_path }}"

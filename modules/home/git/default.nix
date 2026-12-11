@@ -1,7 +1,14 @@
-{pkgs, ...}: {
+{pkgs, ...}: let
+  gitPruneBranches = pkgs.writeShellApplication {
+    name = "git-prune-branches";
+    runtimeInputs = [pkgs.git pkgs.gnugrep pkgs.gawk pkgs.findutils];
+    text = builtins.readFile ./scripts/git-prune-branches.sh;
+  };
+in {
   home.packages = [
     pkgs.git
     pkgs.git-up
+    gitPruneBranches
   ];
 
   programs.zsh = {

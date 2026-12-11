@@ -5,9 +5,9 @@ root = true
 # shfmt formatter does. Without it shfmt defaults to tabs and would rewrite every
 # script here. stylua does NOT read editorconfig — see .stylua.toml.
 #
-# The indent is set at [*] rather than enumerated per glob because the nine
-# scripts in modules/home/bins/bin/ and .githooks/pre-commit have no extension:
-# any narrower rule misses all ten and shfmt silently tabs them.
+# The indent is set at [*] rather than enumerated per glob because
+# .githooks/pre-commit has no extension: any narrower rule misses it and shfmt
+# silently tabs it.
 [*]
 charset = utf-8
 end_of_line = lf

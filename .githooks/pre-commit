@@ -84,7 +84,7 @@ check yaml yamlfmt -lint -quiet -conf modules/home/yamlfmt/config/.yamlfmt -- '*
 # -d's, and check() discards output on success — so a hook that resolved an
 # older shfmt from PATH would pass silently on unformatted shell. -d also
 # prints the diff rather than a bare filename.
-check shell shfmt -d -- '*.sh' 'modules/home/bins/bin/*' '.githooks/*'
+check shell shfmt -d -- '*.sh' '.githooks/*'
 check lua stylua --check -- '*.lua'
 check toml taplo fmt --check -- '*.toml'
 # All tracked markdown, the Obsidian sample vault included. Its nine

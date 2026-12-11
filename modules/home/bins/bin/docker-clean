@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-
-docker ps -aq | xargs -r docker rm -f -v
-
-docker images -q | xargs -r docker rmi -f
-
-docker volume ls -q | xargs -r docker volume rm
-
-docker network ls -q | xargs -r docker network rm

@@ -106,7 +106,7 @@ role is missing, not a host quirk to carry forever.
 | Role      | Adds                                              | For                                                                          |
 | --------- | ------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `minimal` | shell, prompt, bare editor, small local CLI tools | the floor — nothing assuming a network, a remote, or a `~/dotfiles` checkout |
-| `base`    | git, ssh, gnupg, `bins`, the LazyVim config       | a networked machine I log into                                               |
+| `base`    | git, ssh, gnupg, `dot-use`, the LazyVim config    | a networked machine I log into                                               |
 | `cli`     | dev tooling, language runtimes, Claude, tmux      | a machine that is actually developed on                                      |
 | `gui`     | terminal emulators, fonts, desktop apps           | a machine with a display                                                     |
 

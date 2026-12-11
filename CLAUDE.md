@@ -75,7 +75,7 @@ When settings need to diverge by identity, **do not gate on a profile string** �
 ├── roles/                        # POLICY — which modules a class of machine, or a job, wants
 │   ├── home/
 │   │   ├── minimal.nix           # Shell, prompt, bare editor, small local CLI tools
-│   │   ├── base.nix              # minimal + git, ssh, gnupg, bins, nvim config
+│   │   ├── base.nix              # minimal + git, ssh, gnupg, dot-use, nvim config
 │   │   ├── cli.nix               # base + dev tooling and language runtimes
 │   │   ├── gui.nix               # cli + terminal emulators, fonts, desktop apps
 │   │   ├── personal.nix          # IDENTITY — portable personal subset; imports personal-claude.nix
@@ -200,8 +200,9 @@ would snap the pointer back to the primary.
 **Removing the live worktree resets the pointer to the primary.** The `pre-remove` hook in
 `modules/home/worktrunk/config/config.toml` calls `dot-use --if-live`, which does nothing
 unless the worktree being removed is the live one. The hook is global to worktrunk, so it fires
-in every repo and depends on that guard. It calls the store copy in `~/.local/bin`, not the
-copy behind the pointer, because the pointer may resolve into the worktree being deleted.
+in every repo and depends on that guard. It calls the store-built `dot-use` on `PATH`, not the
+copy behind the pointer, because the pointer may resolve into the worktree being deleted. The
+name is bare because the home-manager profile's `bin` differs by platform.
 
 `dot-use` alone leaves the store unchanged. After it, the mutable links show the new checkout
 but packages, `settings.json`, and every other store-backed file stay at the last rebuild.
@@ -286,11 +287,11 @@ A project-first wrapper was built for this and then removed: it only ever covere
 
 ### Config files, and why each exists
 
-| File            | Consumer | Why it is needed                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.editorconfig` | shfmt    | shfmt defaults to **tabs**; the repo's scripts are 2-space. It reads editorconfig natively only when invoked without `-i`/`-bn`/`-ci`/`-sr`/`-kp`, which is how both `make fmt` and conform.nvim call it. The indent sits at `[*]` because the nine scripts in `modules/home/bins/bin/` and `.githooks/pre-commit` have no extension — any narrower glob misses all ten and shfmt silently tabs them. |
-| `.stylua.toml`  | stylua   | The nvim config is tab-indented and stylua defaults to spaces. stylua does **not** read `.editorconfig`, so the setting has to be restated.                                                                                                                                                                                                                                                           |
-| `statix.toml`   | statix   | Disables two rules — see below.                                                                                                                                                                                                                                                                                                                                                                       |
+| File            | Consumer | Why it is needed                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.editorconfig` | shfmt    | shfmt defaults to **tabs**; the repo's scripts are 2-space. It reads editorconfig natively only when invoked without `-i`/`-bn`/`-ci`/`-sr`/`-kp`, which is how both `make fmt` and conform.nvim call it. The indent sits at `[*]` because `.githooks/pre-commit` has no extension — any narrower glob misses it and shfmt silently tabs it. Every other script is a `*.sh` under its module's `scripts/`. |
+| `.stylua.toml`  | stylua   | The nvim config is tab-indented and stylua defaults to spaces. stylua does **not** read `.editorconfig`, so the setting has to be restated.                                                                                                                                                                                                                                                                |
+| `statix.toml`   | statix   | Disables two rules — see below.                                                                                                                                                                                                                                                                                                                                                                            |
 
 **yamlfmt's config is the one that is not at the repo root**, and it has to be named explicitly. `modules/home/yamlfmt/config/.yamlfmt` (`retain_line_breaks`, `scan_folded_as_literal`) is deployed by home-manager to `~/.config/yamlfmt/.yamlfmt`, which is where yamlfmt finds it unaided — so conform.nvim needs no flag, but **anywhere without home-manager there is no config at all** and yamlfmt silently falls back to its defaults, stripping blank lines and unfolding folded scalars. That is not a hypothetical: it is what failed CI the first time `make check` ran on a runner, on YAML the sweep had already formatted. `make fmt`/`fmt-check` and `.githooks/pre-commit` therefore pass `-conf $(YAMLFMT_CONF)`, pointing at the module's copy rather than duplicating it at the root. A new yamlfmt call site needs the same flag.
 
