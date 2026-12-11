@@ -16,13 +16,23 @@ vim.opt.rtp:prepend(lazypath)
 
 -- On immutable hosts ~/.config/nvim is a read-only Nix store path, so lazy
 -- cannot write its lockfile beside the config. Keep it in the state dir there,
--- seeded from the repo copy (which is 0444 in the store) so the pins carry over.
+-- re-copied from the repo copy (0444 in the store) whenever they differ: the
+-- store copy is the truth, so a rebuild with new pins must reach the state dir.
 local configdir = vim.fn.stdpath("config")
 local lockfile = configdir .. "/lazy-lock.json"
 if not uv.fs_access(configdir, "W") then
 	local statedir = vim.fn.stdpath("state")
 	local statelock = statedir .. "/lazy-lock.json"
-	if not uv.fs_stat(statelock) then
+	local function read(path)
+		local f = io.open(path, "rb")
+		if not f then
+			return nil
+		end
+		local data = f:read("*a")
+		f:close()
+		return data
+	end
+	if read(statelock) ~= read(lockfile) then
 		vim.fn.mkdir(statedir, "p")
 		if uv.fs_copyfile(lockfile, statelock) then
 			uv.fs_chmod(statelock, tonumber("644", 8))
