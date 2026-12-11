@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -44,8 +45,37 @@
     };
     text = ''python3 -I "$GENERATOR" "$RELEASES_DIR" "$SNAPSHOT_DIR" --wants "$WANTS_DIR" "$@"'';
   };
+  # See scripts/vault-plays.py. Dry-run by default; pass --write.
+  vaultPlays = pkgs.writeShellApplication {
+    name = "vault-plays";
+    runtimeInputs = [config.programs.beets.package pkgs.python3];
+    runtimeEnv = {
+      SCRIPT = "${./scripts/vault-plays.py}";
+      # Written by lb-listens in modules/home/beets.
+      LISTENS = "${config.xdg.stateHome}/listenbrainz/listens.jsonl";
+      RELEASES_DIR = "${config.home.homeDirectory}/${vault.target}/Releases";
+    };
+    text = ''python3 -I "$SCRIPT" "$@"'';
+  };
 in {
-  home.packages = [collectionNotes discogsNotes discogsWants];
+  home.packages = [collectionNotes discogsNotes discogsWants vaultPlays];
+
+  # Runs after every beets-refresh, which refreshes the listen cache and pulls
+  # MPD ratings into beets. Wants, not OnSuccess: a NAS outage fails
+  # beets-refresh at the ratings step, and plays should still update.
+  systemd.user.services = lib.mkIf pkgs.stdenv.isLinux {
+    vault-plays = {
+      Unit = {
+        Description = "Fill vault plays and ratings from ListenBrainz and beets";
+        After = ["beets-refresh.service"];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe vaultPlays} --write";
+      };
+    };
+    beets-refresh.Unit.Wants = ["vault-plays.service"];
+  };
 
   # Discogs personal access token, read by discogs-notes and discogs-wants.
   age.secrets.discogs-token = {
