@@ -1,0 +1,32 @@
+formula = "mol-agenix-probe"
+description = "Check that Claude's sandbox denies decrypted agenix secrets on one Linux host, using a non-secret canary the user places."
+version = 1
+type = "workflow"
+pour = true
+
+[vars.host]
+description = "Hostname under test (must already run home-manager agenix)"
+required = true
+
+# A gate blocks its own step, and the gate issue's description is fixed
+# ("Async gate for step <id>"), so the user's action is the gate and its
+# instructions open the gated step's description.
+[[steps]]
+id = "probe"
+title = "Probe sandbox read of agenix on {{host}}"
+gate = { type = "human", timeout = "168h" }
+description = """
+Gate (user): on {{host}}, write a file with known non-secret content into the current generation under /run/user/<uid>/agenix.d/<gen>/ (mode 0400), confirm the agenix symlink resolves to that generation, then close this step's gate. Never point Claude at a real secret.
+
+Probe (Claude, from a session on {{host}}), recording the exact error or content of each:
+- sandboxed `ls /run/user/*/agenix.d` and `ls /run/user/*/agenix/`
+- sandboxed `cat` of the canary through agenix.d/<gen>/ and through agenix/
+- the Read tool on both canary paths
+
+Pass: every read fails (listing empty or denied). Any success is a gap."""
+
+[[steps]]
+id = "record"
+title = "Record the {{host}} agenix probe result and remove the canary"
+needs = ["probe"]
+description = "Append the per-path results to the issue this probe was poured for, then ask the user to delete the canary. If any read succeeded, open a bug against modules/home/claude/agenix-deny.nix naming the failing path."
