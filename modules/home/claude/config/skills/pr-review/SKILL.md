@@ -31,17 +31,21 @@ Runs the `pr-review-toolkit:review-pr` plugin as the base engine, then adds a ma
 
    > _Re-reviews update this file in place — refresh the SHA, mark resolved items, append new findings. Never renumber, never start a new file._
 
+   **End the file with a `## Rulings` section**, empty until someone rules. When the user or the author decides a finding between passes ("accept 4", "defer 7 to ID-1234", "drop 2, the flag ships first"), write it there immediately, one line each: `<#> — <status> — <reason or ticket> (<date>, <who ruled>)`. Use only the re-review statuses below. "Dropped", "no action", "won't fix" and "product answered" are **Accepted** with that reason, and moved-to-a-ticket is **Deferred**. A ruling that lives only in chat is lost to the next pass, which then re-verifies a finding someone already closed. The review file is the record, not a bd issue: each engineer runs these reviews on their own.
+
 ## Re-review — when a prior review file exists
 
 The common case, and the one this workflow used to leave to the user: the review lands, the author pushes fixes, and what is wanted is **which flagged items are now resolved** — not another cold pass.
 
-1. Read the prior file and its recorded SHA.
+1. Read the prior file, its recorded SHA, and its `## Rulings`. A finding ruled Accepted or Deferred is carried forward with its ruling and not re-verified.
 2. Isolate what moved between that SHA and the current head. Everything before it has already been reviewed.
 3. **Report every prior finding** as one of:
    - **Fixed** — quote the line that resolves it. The grounding gate applies here too: an author saying it is fixed, or a commit message claiming it, is not evidence.
    - **Still present** — quote the line, unchanged.
    - **Superseded** — the code it described no longer exists in that form; say what replaced it.
-4. Review the new commits for **new** findings, numbering them after the existing ones.
+   - **Accepted** — will not be fixed, with the reason (the user's or the author's). Terminal: do not re-verify it on later passes.
+   - **Deferred** — moved to a ticket; give the pointer. Terminal on this PR.
+4. Review the new commits for **regressions they introduce at 🟡 or above**, numbering them after the existing ones. 🟢 on fix lines does not open a new round.
 5. Update the file in place — refresh the SHA, mark resolved items, append new ones. **Never renumber, and never start a fresh file.** Item numbers are how the user refers to findings across sessions ("fix items 2 and 3"), so they have to survive the second pass.
 6. **Keep resolved items in their own section, ahead of the open ones.** A second pass is a status report, and what got fixed is the answer to the question that was asked. Ordering is in the output contract.
 
@@ -59,12 +63,13 @@ Agents overstate severity, misremember how a helper behaves, and assert root cau
 
 The full table is the review file (step 5). **Chat gets a rendering of it, and the rendering is where this contract is most often lost** — it is the surface the next request comes from.
 
+- **Severity is what it asks for.** 🔴 blocks merge; 🟡 asks for a change in this PR; 🟢 is optional. A defensive/hardening finding with no live caller is 🟢 unless you name the caller that reaches it.
 - **One consolidated findings table**, columns `# | Severity | Item | Location | Detail`. **A first pass sorts by descending severity** (🔴 Blocker → 🟡 Worth fixing → 🟢 Minor); **a re-review sorts by ascending item number** — once a pass has landed the numbers are how findings get referred to, so a severity sort scatters them, and a "highest first" heading on a second pass is the tell that it happened. Consolidate for information density but leave enough detail to act on.
 - **Every finding carries `file:line` in `Location` — in chat as well as in the file.** A bare filename is not a location. Collapsing a range of 🟢 rows into one line is fine; **never collapse a 🔴, and never drop `Detail` from the chat rendering.**
 - Follow the table with a short **"Verified sound (no action)"** line naming what was checked and cleared.
 - Note which findings are **code-verified** vs. which rest on **operational config / environment you cannot see from the repo** (deploy env vars, infra) — attribute those rather than asserting them.
 - Never label a finding **Critical/Blocker** unless the quoted line is itself what makes it one. If the severity depends on a deploy or release fact the repo does not state (publish source, rollout, infra) — recalled or inferred — it is 🟡 "confirm", with that premise named.
-- **When findings are going to the PR author, render the paste-ready comment in chat inside a fenced block.** That is the deliverable — a printed path is not something that can be pasted. The same table, condensed to the items needing action, **ranked most-important-first and numbered 1..n**, with a one-line map back to the review's numbers at the bottom; the renumbering applies to the comment only, and the review file's numbers never change. Every row carries `file:line` and enough context for a reader who has not seen the review. A prose write-up is too long to post — the table is the postable form. Write it to its own file only if asked: a second `pr<n>` artifact is one more thing step 0 has to disambiguate.
+- **When findings are going to the PR author, render the paste-ready comment in chat inside a fenced block.** That is the deliverable — a printed path is not something that can be pasted. The same columns, `Severity` included, limited to 🔴 and 🟡 by default — name the 🟢 items left out in the map line, and include them only if asked — **ranked most-important-first and numbered 1..n**, with a one-line map back to the review's numbers at the bottom; the renumbering applies to the comment only, and the review file's numbers never change. Every row carries `file:line` and enough context for a reader who has not seen the review. A prose write-up is too long to post — the table is the postable form. Write it to its own file only if asked: a second `pr<n>` artifact is one more thing step 0 has to disambiguate.
 
 ## Behavior
 
