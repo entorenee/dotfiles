@@ -17,8 +17,7 @@ state of this piece of work**. Don't duplicate between them.
 
 - If this session started with `bd prime` context (a "Beads Workflow Context" block), the handoff
   goes in bd, not in a file. Run Step 2, then follow **Beads-primed sessions** below instead of
-  Steps 3–5. The prime hook already decides which sessions get that context, so don't re-check the
-  trial arms here.
+  Steps 3–5.
 - If this session worked from a plan or design doc in `$ARTIFACTS/plans/` (or a path given as the
   argument), that is the file.
 - If the work spans sessions but has no doc yet, create

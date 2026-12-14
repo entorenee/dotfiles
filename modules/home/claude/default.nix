@@ -141,7 +141,7 @@ in {
             }
           ];
         }
-        # Beads trial: primes beads-arm sessions, silent everywhere else. The
+        # Primes sessions in a repo with a beads database, silent elsewhere. The
         # script bounds bd at 3 s itself; this timeout caps the whole hook.
         {
           hooks = [

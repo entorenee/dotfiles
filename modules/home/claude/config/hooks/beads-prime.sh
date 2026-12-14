@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 #
-# beads-prime.sh — give a beads-arm session its `bd prime` context, and stay
-# silent everywhere else.
+# beads-prime.sh — give a session in a beads repo its `bd prime` context, and
+# stay silent everywhere else.
 #
-# Prints only when all three hold:
+# Prints only when both hold:
 #   (a) `bd` is on PATH — a host not yet rebuilt has none;
-#   (b) the repo has a beads database (`bd list --limit 1` exits 0);
-#   (c) arms.tsv has no rows for this repo, or this branch's row says `beads`.
-#       A gated repo's unlisted branch is control: priming it would contaminate
-#       the arm the trial compares against. beads-trial.sh makes the same call.
+#   (b) the repo has a beads database (`bd list --limit 1` exits 0).
 #
 # A session never waits on beads: the bd calls run under a LIMIT-second bound
 # and a run that hits it prints nothing. 3 s is max(3 s, 3 × the 0.148 s median
@@ -30,7 +27,6 @@ fi
 LIMIT=3
 # Overridable for the selftest's stub; nothing else sets it.
 BD="${BEADS_PRIME_BD:-bd}"
-ARMS="${BEADS_TRIAL_DIR:-${MY_AGENT_ARTIFACTS_ROOT:-/nonexistent}/dotfiles/beads-trial}/arms.tsv"
 
 if [ "${1:-}" = --selftest ]; then
   SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
@@ -47,7 +43,7 @@ if [ "${1:-}" = --selftest ]; then
   }
   trap 'rm -r "$TMP"' EXIT
 
-  mkdir -p "$TMP/bin" "$TMP/trial" "$TMP/plain"
+  mkdir -p "$TMP/bin" "$TMP/plain"
   cat >"$TMP/bin/bd" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
@@ -64,20 +60,14 @@ STUB
     git init -q "$1" && git -C "$1" remote add origin "git@example.com:me/$2.git" &&
       git -C "$1" symbolic-ref HEAD "refs/heads/$3"
   }
-  repo "$TMP/free" free main
-  repo "$TMP/beads" fx feat/beads
-  repo "$TMP/control" fx feat/control
-  repo "$TMP/unlisted" fx feat/unlisted
-  printf 'repo\tbranch\tarm\tdate\n' >"$TMP/trial/arms.tsv"
-  printf 'fx\tfeat/beads\tbeads\t2026-11-18\n' >>"$TMP/trial/arms.tsv"
-  printf 'fx\tfeat/control\tcontrol\t2026-11-18\n' >>"$TMP/trial/arms.tsv"
+  repo "$TMP/repo" fx feat/any
 
   pass=0 fail=0
   # $1 desc, $2 dir, $3 expected stdout ("" = silence), then env assignments.
   check() {
     local desc="$1" dir="$2" want="$3" out rc
     shift 3
-    out=$(cd "$dir" && env BEADS_TRIAL_DIR="$TMP/trial" BEADS_PRIME_BD="$TMP/bin/bd" "$@" \
+    out=$(cd "$dir" && env BEADS_PRIME_BD="$TMP/bin/bd" "$@" \
       bash "$SELF" 2>/dev/null)
     rc=$?
     if [ "$out" = "$want" ] && [ "$rc" -eq 0 ]; then
@@ -89,16 +79,13 @@ STUB
     fi
   }
 
-  check "no-bd: silent" "$TMP/beads" "" BEADS_PRIME_BD=/nonexistent/bd
+  check "no-bd: silent" "$TMP/repo" "" BEADS_PRIME_BD=/nonexistent/bd
   check "not a git repo: silent" "$TMP/plain" ""
-  check "ungated-repo: primed" "$TMP/free" "PRIME TEXT"
-  check "gated-beads-branch: primed" "$TMP/beads" "PRIME TEXT"
-  check "gated-control-branch: silent" "$TMP/control" ""
-  check "unlisted-branch in a gated repo: silent" "$TMP/unlisted" ""
-  check "no beads database: silent" "$TMP/free" "" STUB_LIST_RC=1
+  check "beads repo: primed" "$TMP/repo" "PRIME TEXT"
+  check "no beads database: silent" "$TMP/repo" "" STUB_LIST_RC=1
 
   start=$SECONDS
-  check "timeout: silent" "$TMP/beads" "" STUB_SLEEP=10
+  check "timeout: silent" "$TMP/repo" "" STUB_SLEEP=10
   took=$((SECONDS - start))
   if [ "$took" -le $((LIMIT + 1)) ]; then
     pass=$((pass + 1))
@@ -122,17 +109,7 @@ STUB
 fi
 
 command -v "$BD" >/dev/null 2>&1 || exit 0
-top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-url=$(git -C "$top" remote get-url origin 2>/dev/null) || url=$top
-repo=$(basename "$url" .git)
-branch=$(git -C "$top" symbolic-ref -q --short HEAD 2>/dev/null)
-
-# Gated repo: the branch's own row decides, latest row wins. A detached HEAD has
-# no branch, so it matches no row and stays silent.
-if [ -f "$ARMS" ] && awk -F'\t' -v r="$repo" '$1 == r { f = 1 } END { exit !f }' "$ARMS"; then
-  arm=$(awk -F'\t' -v r="$repo" -v b="$branch" '$1 == r && $2 == b { a = $3 } END { print a }' "$ARMS")
-  [ "$arm" = beads ] || exit 0
-fi
+git rev-parse --show-toplevel >/dev/null 2>&1 || exit 0
 
 out=$(mktemp "${TMPDIR:-/tmp}/beads-prime.XXXXXX" 2>/dev/null) || exit 0
 trap 'rm -f "$out"' EXIT

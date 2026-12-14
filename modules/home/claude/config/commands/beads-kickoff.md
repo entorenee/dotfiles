@@ -1,25 +1,16 @@
 ---
-description: Beads trial only — move a beads branch's plan into bd before the first edit, so every beads branch starts the same way and its spec syncs. Retire at the trial decision (2026-12-16).
+description: Move a branch's plan file into a bd epic before the first edit, so the spec syncs across machines. Interim, until feature-plan writes the epic directly.
 argument-hint: [plan path — optional if the branch has exactly one plan]
 ---
 
 # /beads-kickoff
 
-Start a beads branch from its plan. Trial scaffolding: it defines how the beads arm begins,
-so it runs the same steps on every beads branch and nothing else. After it, the epic is the
-spec; no plan file remains on disk, because artifact files stay on one machine and bd syncs.
+Start a branch from its plan file. After it, the epic is the spec; no plan file remains on
+disk, because artifact files stay on one machine and bd syncs.
 
-## 1. Confirm the arm — stop if it is not beads
+## 1. Confirm a beads database
 
-Resolve the repo (`basename -s .git` of `git remote get-url origin`) and the branch
-(`git symbolic-ref --short HEAD`).
-
-- Repo is `dotfiles`: continue. It is always beads and has no arms row.
-- Otherwise find this branch's row in `$MY_AGENT_ARTIFACTS_ROOT/dotfiles/beads-trial/arms.tsv`.
-  Row says `beads`: continue.
-- Anything else — `control`, no row, detached HEAD: **stop** and say which. Running this on a
-  control branch contaminates the arm the trial compares against. Never add or change a row
-  here; arms are set at `wt switch --create`.
+`bd list --limit 1` must exit 0. If it fails, **stop**: this repo has no beads database.
 
 ## 2. Find the plan
 

@@ -277,31 +277,27 @@ remote.
   line which layer blocked it, and continue with everything else the task allows. Reporting a
   block without a runnable handover is an incomplete answer.
 
-## Beads trial (until 2026-12-16)
+## Beads
 
-- **The trial is the work monorepo only.** dotfiles uses beads on every machine,
-  unconditionally — no arm, no control, nothing to check.
-- **Arms live in `$MY_AGENT_ARTIFACTS_ROOT/dotfiles/beads-trial/arms.tsv`**, never in issue
-  labels. Whenever you hand over a `wt switch --create` for `fw_monorepo`, state its arm: the
-  opposite of the last real row (`-` rows only gate). Every new branch counts, fixes included;
-  an existing branch never changes arm. Once I confirm the worktree, append
-  `repo<TAB>branch<TAB>arm<TAB>date`.
-- **Beads branch:** state lives in `bd`, not in progress ledgers or plan status blocks. Create
-  the issue before the first product edit, read it (`bd ready`, `bd show`) on resume, and record
-  decisions and progress with `bd update`. Name the issue ID when handing back a commit. The
-  spec lives in the epic too: `/beads-kickoff` moves the plan into it and deletes the file, and
-  later design changes go to `bd update <epic> --design "$(cat <scratchpad file>)"`. Branch
-  work state (status, findings, decisions) never goes in memory; `user` and `feedback` memories
-  are unaffected.
-- **Control branch:** never touch the monorepo beads database; work as before.
+Every repo with a beads database is primed at session start (`hooks/beads-prime.sh`); in those
+repos `bd` is where work state lives.
+
+- **Which store a fact goes to — one owner each:**
+  - **Work state** (spec, status, findings, decisions, QA results, follow-ups): `bd` issues.
+    Not progress ledgers, plan status blocks, or memory.
+  - **Repo-wide facts** a future session in this repo needs: `bd remember`, which syncs across
+    machines. Not file memory.
+  - **File memory** holds only `user` and `feedback` entries — who I am and how I want you to
+    work. This overrides `bd prime`'s "do not use MEMORY.md".
+- **Working an issue:** create it before the first product edit, read it (`bd ready`,
+  `bd show`) on resume, and record progress with `bd update --append-notes`. Name the issue ID
+  when handing back a commit. The epic is the spec: `/beads-kickoff` moves an existing plan file
+  into it and deletes the file, and later design changes go to
+  `bd update <epic> --design "$(cat <scratchpad file>)"`.
 - **Friction from any session**, with the session ID in `-d`:
   `BEADS_DIR="$HOME/dotfiles/main/.beads" bd create "<one line>" -l friction -d "session <id>"`.
-- **dotfiles sync is mine:** I run `bd dolt pull` at session start and `bd dolt push` at the end.
-  Remind me; never run either.
-- **Change freeze until the end date:** skill and `CLAUDE.md` edits only for breakage, from any
-  repo, each dated in `$MY_AGENT_ARTIFACTS_ROOT/dotfiles/beads-trial/trial-log.md` **on the
-  machine where the edit was made** — create it if absent. Each machine keeps its own log and I
-  collect them for the decision; never hold an entry back because the log is elsewhere.
+- **Sync and init are mine:** I run `bd dolt pull` at session start, `bd dolt push` at the end,
+  and every `bd init` (it auto-commits). Remind me; never run any of them.
 
 ## Git Worktree Workflow
 
