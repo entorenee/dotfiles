@@ -64,37 +64,6 @@ not a missing alternative, it is a product rule the repository does not contain.
 cannot settle is a `blocked` row that **stops the design** — not a sentence hedged in a
 paragraph, which proceeds by default and is never read again.
 
-## Workflow
-
-```dot
-digraph feature_plan_flow {
-    rankdir=TB;
-    node [shape=box];
-
-    ticket [label="1. Fetch ticket\n(Asana / GH / freeform)"];
-    open [label="2. Solution space open?" shape=diamond];
-    brainstorm [label="superpowers:brainstorming\n(optional)" style=dashed];
-    context [label="3. Gather codebase context\n+ discover project commands"];
-    register [label="4. Open the register\n(domain-register)"];
-    blocked [label="Any blocked row?" shape=diamond];
-    stopblocked [label="STOP — name the question\nand who can answer" shape=parallelogram];
-    design [label="5. Write the Design half"];
-    signoff [label="6. HARD STOP\nWait for design sign-off" shape=parallelogram];
-    phases [label="7. Append the Implementation half\n+ write the QA checklist"];
-    chunks [label="8. HARD STOP\nConfirm the commit chunks" shape=parallelogram];
-    done [label="Done — wait for 'execute'"];
-
-    ticket -> open;
-    open -> brainstorm [label="yes, and worth it"];
-    open -> context [label="no — proceed"];
-    brainstorm -> context;
-    context -> register -> blocked;
-    blocked -> stopblocked [label="yes"];
-    blocked -> design [label="no"];
-    design -> signoff -> phases -> chunks -> done;
-}
-```
-
 ## Inputs
 
 Resolve before writing:
@@ -243,6 +212,7 @@ ASCII diagram or table for each. Skip when the change is not structural.
 
 - One bullet per constraint, including project-specific gotchas (peer dep conflicts, API limits)
 - **Git:** do not run `git add`, `git commit`, or any staging command. Report changed files and wait for the developer to review and commit.
+- **Deviation:** if a step cannot be built as written, or something not in this plan looks worth adding, stop and ask before building it. Building it and disclosing it afterwards is not asking.
 
 ---
 
