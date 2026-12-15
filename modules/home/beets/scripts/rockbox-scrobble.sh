@@ -53,13 +53,14 @@ while IFS=: read -r ended elapsed length path; do
 done <"$log"
 
 token="$(yq '.listenbrainz.token' "$LISTENBRAINZ_SECRET")"
-# ListenBrainz caps a submission at 1000 listens.
+# ListenBrainz caps a submission at 1000 listens. The batch goes on stdin:
+# as an argument it hits the kernel's 128 KiB single-argument limit.
 jq -sc 'range(0; length; 1000) as $i | {listen_type: "import", payload: .[$i:$i + 1000]}' "$listens" |
   while read -r batch; do
-    curl -fsS -o /dev/null \
+    printf '%s' "$batch" | curl -fsS -o /dev/null \
       -H @<(printf 'Authorization: Token %s\n' "$token") \
       -H 'Content-Type: application/json' \
-      --data-binary "$batch" \
+      --data-binary @- \
       https://api.listenbrainz.org/1/submit-listens
   done
 

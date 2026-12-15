@@ -121,6 +121,7 @@ in {
         # re-import (`-L`) restores flexible fields, so a bare "cd" would
         # overwrite them; %ifdef keeps an existing value.
         set_fields.owned_media = "%ifdef{owned_media,$owned_media,cd}";
+        languages = ["en"];
       };
 
       # Break those near-ties towards the CD edition.
