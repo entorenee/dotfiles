@@ -126,7 +126,7 @@
 
   # 512MB of RAM, and a journal that would otherwise chew through the SD card.
   zramSwap.enable = true;
-  services.journald.extraConfig = "SystemMaxUse=64M";
+  services.journald.settings.Journal.SystemMaxUse = "64M";
 
   environment.systemPackages = with pkgs; [
     cloudflared
