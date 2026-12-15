@@ -6,20 +6,20 @@
   };
 
   inputs = {
-    # Stable 26.05 across the board; freshness where it matters (claude-code)
+    # Stable 26.11 across the board; freshness where it matters (claude-code)
     # comes from the nixpkgs-unstable escape hatch, not from tracking unstable.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # nix modules for macOS such as homebrew, launchd, users, networking etc.
-    # Track the nix-darwin org's own 26.05 release branch, matching the
+    # Track the nix-darwin org's own 26.11 release branch, matching the
     # nixpkgs/home-manager pin — not the unmaintained lnl7 fork.
     darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
