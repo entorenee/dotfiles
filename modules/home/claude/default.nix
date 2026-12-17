@@ -95,6 +95,10 @@ in {
             }
             {
               type = "command";
+              command = "~/.claude/hooks/bd-gate-guard.sh";
+            }
+            {
+              type = "command";
               command = "~/.claude/hooks/rtk-rewrite.sh";
             }
           ];

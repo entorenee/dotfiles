@@ -1,0 +1,63 @@
+formula = "mol-feature-kickoff"
+description = "Stand up a feature: plan it, get the design and the commit chunks signed off at human gates, then create the epic's phase tasks with a human gate on every commit boundary. The molecule is scaffolding and is burned at the end; the epic is the durable record."
+version = 1
+type = "workflow"
+pour = true
+
+[vars.ticket]
+description = "Ticket reference (bd ID, Asana URL, or GH issue)"
+required = true
+
+[vars.epic]
+description = "Existing bd epic to plan into, or 'new' to create one"
+default = "new"
+
+# A gate blocks its own step, and the gate issue's description is fixed, so
+# each user action is the gate on the step after it and its instructions open
+# that step. Never link the epic to the molecule with a dependency: burn
+# cascades, so only the molecule root's notes may name the epic.
+[[steps]]
+id = "intake"
+title = "Intake for {{ticket}}"
+description = """
+Epic: {{epic}}. If that is 'new', create one with bd create --type=epic titled for {{ticket}}; otherwise adopt it. Append 'epic: <id>' to this molecule's root issue with --append-notes. Never add a dependency between the epic and the molecule.
+
+Read the ticket, the branch's domain register, and the code it touches, following the feature-plan skill's intake."""
+
+[[steps]]
+id = "design"
+title = "Write the design for {{ticket}} onto the epic"
+needs = ["intake"]
+description = "Follow the feature-plan skill's design half: approach, alternatives, file layout, out of scope. Write it to the epic with bd update <epic> --design \"$(cat <scratchpad file>)\"."
+
+[[steps]]
+id = "premises"
+title = "Cross-examine the design's premises for {{ticket}}"
+needs = ["design"]
+description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no register row to the user. Fold corrections into the epic's design, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
+
+[[steps]]
+id = "breakdown"
+title = "Break {{ticket}} into commit-sized phases and a QA checklist"
+needs = ["premises"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): read the design on the epic and close this step's gate to sign it off. Claude never closes, claims or resolves this gate.
+
+Follow the feature-plan skill's implementation half: one phase per commit, each with its files and verification commands, plus the risk-ordered QA checklist. Append both to the epic with --append-notes, list the phases, then stop the turn and ask the user to approve the chunks."""
+
+[[steps]]
+id = "materialize"
+title = "Create the phase tasks and their gates under the epic for {{ticket}}"
+needs = ["breakdown"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): approve the phase list and close this step's gate. Claude never closes, claims or resolves this gate.
+
+For phases 1..N: bd create --parent <epic> --type=task, each phase depending on the one before it. Then a QA task under the epic depending on phase N. For every task after phase 1, run bd gate create --type=human --blocks <task> --title "Gate: user reviewed and committed <previous phase title>". Then run ~/.claude/skills/feature-plan/check-gates.sh <epic> and fix anything it reports before moving on."""
+
+[[steps]]
+id = "close-out"
+title = "Close out the {{ticket}} kickoff and burn the molecule"
+needs = ["materialize"]
+description = "Append a 3-5 line kickoff summary to the epic with --append-notes (design signed off, phase count, anything deferred). Run bd mol burn <molecule root> --dry-run and confirm the epic and its phase tasks are not listed, then burn it with --force. Report the epic ID and the first ready phase."
