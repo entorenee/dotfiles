@@ -11,6 +11,8 @@
 
   # No ssh block: the personal Yubikey is the module's default identity.
 
+  my.agents.workspaces = ["${config.home.homeDirectory}/Music/collection"];
+
   home.packages = [pkgs.tor];
 
   xdg.configFile."gh-dash/config.yml".source =
