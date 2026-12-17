@@ -185,21 +185,20 @@ every worktree resolves to the same directory, so an artifact written on a featu
 readable from siblings and survives `wt remove`. The `rev-parse` fallback covers a repo with no
 remote.
 
-| Area                        | Path                               |
-| --------------------------- | ---------------------------------- |
-| Plans / design docs / QA    | `$ARTIFACTS/plans/`                |
-| PR & code reviews           | `$ARTIFACTS/reviews/`              |
-| Error triage                | `$ARTIFACTS/error-triage/`         |
-| Analytics friction          | `$ARTIFACTS/analytics/`            |
-| Regression analysis         | `$ARTIFACTS/regressions/`          |
-| Consolidated analysis       | `$ARTIFACTS/consolidated/`         |
-| Dead-code surveys           | `$ARTIFACTS/dead-code/`            |
-| Release notes / changelogs  | `$ARTIFACTS/changelogs/`           |
-| Domain-assumption registers | `$ARTIFACTS/registers/<branch>.md` |
+| Area                       | Path                       |
+| -------------------------- | -------------------------- |
+| Plans / design docs / QA   | `$ARTIFACTS/plans/`        |
+| PR & code reviews          | `$ARTIFACTS/reviews/`      |
+| Error triage               | `$ARTIFACTS/error-triage/` |
+| Analytics friction         | `$ARTIFACTS/analytics/`    |
+| Regression analysis        | `$ARTIFACTS/regressions/`  |
+| Consolidated analysis      | `$ARTIFACTS/consolidated/` |
+| Dead-code surveys          | `$ARTIFACTS/dead-code/`    |
+| Release notes / changelogs | `$ARTIFACTS/changelogs/`   |
 
-- **Registers are keyed by branch, not date**, and are read before work rather than written
-  after it. `/` in the branch name becomes `-`, matching worktrunk. See the `domain-register`
-  skill for the three states and the graduation rule.
+- **Domain rules live in bd, not here** — as `domain-rule` issues linked to the issue being
+  worked; see the `domain-register` skill. `$ARTIFACTS/registers/` is the retired location: read
+  what's there, but write nothing new alongside it.
 - **Print the absolute path when you write one.** These are outside the editor tree, so an
   unannounced artifact is an invisible one.
 - **Real product documentation still belongs in `docs/`** and is committed as normal. The
@@ -221,8 +220,8 @@ remote.
 - **Do not expand scope or bundle out-of-scope work into a commit without approval.** If you find
   adjacent work worth doing, name it and ask.
 - **Route bug, test-failure, and unexpected-behavior investigations through the `investigate`
-  skill** before proposing a fix. It adds the gates this file cannot — batched intake, the branch
-  register, existing-test analysis, and a mandatory stop before any fix.
+  skill** before proposing a fix. It adds the gates this file cannot — batched intake, domain
+  rules, existing-test analysis, and a mandatory stop before any fix.
 
 ## Code Review & Diagnosis
 

@@ -1,6 +1,6 @@
 ---
 name: domain-register
-description: Shared substrate defining the domain-assumption register — the three-state format for product rules a repository does not contain, where a register instance persists, how it is read on resume and diffed at PR time, and the graduation drain that empties it. Invoked BY investigate and feature-plan; NOT used directly and NOT a target for direct user requests.
+description: Shared substrate defining the domain-assumption register — the three-state format for product rules a repository does not contain, how each rule persists as a domain-rule bd issue linked to the issue being worked, how the rules are read on resume and diffed at PR time, and the graduation drain. Invoked BY investigate and feature-plan; NOT used directly and NOT a target for direct user requests.
 ---
 
 # Domain Register
@@ -28,50 +28,73 @@ Consumers invoke it, then follow it.
   entry point that produces one — `investigate` for a bug, `feature-plan` for a
   feature.
 - For a fact that _is_ in the repository. A rule readable from the source is not a
-  register row; cite the source and move on.
+  register rule; cite the source and move on.
 - For session-level preferences or harness drift → `/reflect`.
 - For friction encountered while working → `friction-capture`.
 
-## Where a register instance lives
+## Where a rule lives
+
+**Each rule is its own bd issue, labelled `domain-rule`, linked to the issue being worked
+by a `discovered-from` dependency (rule → work).** The register for that issue is the set
+of rules linked to it. The title is the rule, stated as a claim; the state is the issue's
+shape:
+
+| State     | Issue shape                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| blocked   | open, labels `domain-rule,human`, and the work issue depends on it (`bd dep add <work> <rule>`)        |
+| verified  | closed, `--reason "verified: <path:line>"` or `--reason "verified: <person>, <date>"`                  |
+| assumed   | closed, `--reason "assumed — <why this reading>"`                                                      |
+| graduated | a closed rule with `bd update <rule> --add-label graduated --append-notes "graduated: <test>"` applied |
+
+**The work issue is the one this session claimed** — not the branch, not "whatever is in
+progress." If no issue is claimed yet, create and claim one first. A rule that also bears
+on a second issue gets a second `discovered-from` dep to it: one rule, two readers.
 
 ```bash
-ARTIFACTS="${MY_AGENT_ARTIFACTS_ROOT:?run 'make rebuild', then start a new session}/$(basename -s .git \
-  "$(git remote get-url origin 2>/dev/null || git rev-parse --show-toplevel)")"
-BRANCH="$(git rev-parse --abbrev-ref HEAD | tr '/' '-')"
-REGISTER="$ARTIFACTS/registers/$BRANCH.md"
-mkdir -p "$ARTIFACTS/registers"
+WORK=<the issue this session claimed>
+
+# Read the register
+bd dep list "$WORK" --direction up -t discovered-from --json \
+  | jq -r '.[] | select(.labels | index("domain-rule")) | "\(.status)\t\(.close_reason // "")\t\(.title)"'
+
+# Add a verified or assumed rule
+R=$(bd create --silent -l domain-rule "<rule as a claim>") && bd dep add "$R" "$WORK" -t discovered-from \
+  && bd close "$R" --reason "verified: <path:line>"
+
+# Add a blocked rule — the body file holds the BLOCKED block below
+R=$(bd create --silent -l domain-rule,human --body-file <file> "<rule as a claim>") \
+  && bd dep add "$R" "$WORK" -t discovered-from && bd dep add "$WORK" "$R"
 ```
 
-**Its own file, keyed by branch — not a section of a design doc.** The register has to
-exist when no design doc does; that is the whole reason the entry points no longer
-require one. Nesting it inside a design doc would rebuild the dependency.
+The open blocker withholds the work issue, and every child phase of it, from `bd ready`
+until it is closed. That is the stop, held in bd rather than in this prose.
 
-Keying on the branch and resolving `$ARTIFACTS` from the **remote name** means every
-worktree of a repo resolves the same path, so a register written on a feature branch is
-readable from a sibling worktree and survives `wt remove`. Sanitize `/` to `-`, matching
-worktrunk.
+**An open `human`-labelled `domain-rule` in `bd ready` is the user's question, not work to
+claim.** Close one only to record an answer the user gave:
+`bd close <rule> --reason "verified: <person>, <date>"`, then
+`bd update <rule> --remove-label human`.
 
-**Print the absolute path whenever you write to it.** It is outside the editor tree, so
-an unannounced register is an invisible one.
+**No beads database** (`bd list --limit 1` fails): nothing is persisted. `blocked` still
+stops in chat and every `assumed` rule still goes in the hand-back.
 
 ## The three states
 
-One line per rule. The rule is stated as a **claim about intended behavior**, not as a
-question and not as a task.
+The rule is stated as a **claim about intended behavior**, not as a question and not as
+a task.
 
-| State        | Written as                                                                      | Behavior                                                                                                                     |
+| State        | Close reason                                                                    | Behavior                                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **verified** | `verified: <path:line>` — or `verified: <person>, <date>` when a human answered | Proceed. The citation is mandatory; `verified` with nothing after it is an `assumed` row wearing the wrong label.            |
+| **verified** | `verified: <path:line>` — or `verified: <person>, <date>` when a human answered | Proceed. The citation is mandatory; `verified` with nothing after it is an `assumed` rule wearing the wrong label.           |
 | **assumed**  | `assumed` — optionally `assumed — <why this reading>`                           | Proceed, **and state it in the hand-back.** An assumption the reviewer never sees is indistinguishable from one nobody made. |
-| **blocked**  | `blocked: <who can answer>`                                                     | **Stop.** Do not proceed on this rule.                                                                                       |
+| **blocked**  | none — the issue stays open, naming who can answer                              | **Stop.** Do not proceed on this rule.                                                                                       |
 
-```markdown
-| Rule                                                                        | State                                                                                 |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| A supplied job outside the industry still counts toward the placement total | `blocked: the product owner`                                                          |
-| Orientation is the only class that still sends a synchronous email          | `verified: mailers/orientation.rb:44`                                                 |
-| The legacy reference column is unique per carrier, not globally             | `verified: user, 2026-08-20`                                                          |
-| Invoices are re-checked on edit, not only on create                         | `assumed — the create path is the only one with a hook, so this may be unintentional` |
+What the read snippet prints (status, close reason, rule):
+
+```
+open                                                    A supplied job outside the industry still counts toward the placement total
+closed  verified: mailers/orientation.rb:44             Orientation is the only class that still sends a synchronous email
+closed  verified: user, 2026-08-20                      The legacy reference column is unique per carrier, not globally
+closed  assumed — only the create path has a hook       Invoices are re-checked on edit, not only on create
 ```
 
 ### `blocked` is the state that does work
@@ -85,7 +108,7 @@ happened to read the hand-back.
 load-bearing — a different answer changes what gets built — **and** no artifact in the
 repository can settle it.
 
-When you set a row to `blocked`, stop and post both halves:
+When you create a `blocked` rule, its description is this block, and you stop and post it:
 
 ```
 BLOCKED — <the rule, as a question that has a yes/no or a value as its answer>
@@ -96,10 +119,10 @@ Everything else that can proceed without this: <list, or "nothing">
 
 **Name a person or a role, never "the team" or "stakeholders."** An unaddressed
 question is not a blocker, it is a note. And do the work that does not depend on the
-answer before stopping — blocking the whole task on one row is a scope decision the
+answer before stopping — blocking the whole task on one rule is a scope decision the
 user did not make.
 
-**Do not resolve a `blocked` row by picking the likelier reading and marking it
+**Do not resolve a `blocked` rule by picking the likelier reading and closing it
 `assumed`.** That is the failure this state exists to prevent, and it is invisible
 afterward.
 
@@ -108,46 +131,47 @@ afterward.
 A register that is only written is a scratchpad. Two obligations make it a register:
 
 **On resume — read it before doing anything else.** Context does not survive
-compaction or a session boundary, and per-feature domain truth has no other home. If a
-register exists for this branch, read it first; if a row says `blocked`, that block is
-still live until someone answered it, regardless of what the conversation remembers.
+compaction or a session boundary, and per-feature domain truth has no other home. Run
+the read snippet against the claimed issue first; an open rule is still live until
+someone answered it, regardless of what the conversation remembers.
 
-**At PR time — diff intent against outcome.** Walk every row and check it still holds
+**At PR time — diff intent against outcome.** Walk every rule and check it still holds
 against the code as built:
 
-| Found at PR time                                    | Do                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| An `assumed` row that the implementation depends on | Surface it in the PR description. The reviewer is the last person who can catch it.        |
-| A `blocked` row still blocked                       | The PR is not ready. Say so rather than shipping around it.                                |
-| A `verified` row whose citation no longer resolves  | Re-verify. A moved line is not a wrong rule, but an unresolvable citation is not evidence. |
-| A rule the work relied on that is in no row         | Add it, and note that the register missed it — that is the register's own failure mode.    |
+| Found at PR time                                          | Do                                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| An `assumed` rule that the implementation depends on      | Surface it in the PR description. The reviewer is the last person who can catch it.        |
+| A `blocked` rule still open                               | The PR is not ready. Say so rather than shipping around it.                                |
+| A `verified` rule whose citation no longer resolves       | Re-verify. A moved line is not a wrong rule, but an unresolvable citation is not evidence. |
+| A rule the work relied on that has no `domain-rule` issue | Create it, and note that the register missed it — that is the register's own failure mode. |
 
 ## The graduation drain
 
 **A confirmed rule that can be expressed as a test leaves the register and becomes
-one.** Delete the row in the same change that adds the test, and name the test in the
-commit.
+one.** Label it `graduated` and append the test's name to its notes in the same change
+that adds the test, and name the test in the commit. The read snippet still shows it;
+a `graduated` rule needs no further reading, because the test now holds it.
 
 This is the part every append-only document in this system lacks. A register that only
 grows becomes a document that must be read in full to be discounted, which has failed
-at the moment it is consulted. The register holds **only what cannot be tested yet**.
+at the moment it is consulted. The live register is **only what cannot be tested yet**.
 
-Not every row can graduate, and the ones that cannot are the register's real content: a
+Not every rule can graduate, and the ones that cannot are the register's real content: a
 rule about intent that no assertion can capture ("this total is meant to include
-supplied jobs"), or a rule still `blocked`. Do not manufacture a test to empty a row —
-an assertion that restates the code proves nothing and now has to be maintained.
+supplied jobs"), or a rule still `blocked`. Do not manufacture a test to graduate a
+rule — an assertion that restates the code proves nothing and now has to be maintained.
 
 ## For consuming skills
 
 Invoke this, then:
 
-1. Resolve `$REGISTER` as above. Read it if it exists.
-2. Add a row for every product rule the work depends on that the repository does not
-   contain. State the rule, not the question.
-3. Any row that is `blocked` — stop on that row, per the format above. Do everything
-   that does not depend on it first.
-4. State every `assumed` row in the hand-back, not only in the file.
-5. Graduate what you can, and delete those rows.
+1. Resolve the work issue — the one this session claimed — and run the read snippet.
+2. Create a `domain-rule` issue for every product rule the work depends on that the
+   repository does not contain. State the rule, not the question.
+3. Any `blocked` rule — stop on it, per the format above. Do everything that does not
+   depend on it first.
+4. State every `assumed` rule in the hand-back, not only in bd.
+5. Graduate what you can.
 
 **The register is not a substitute for asking.** It records what was assumed so the
 assumption is visible; it does not make assuming acceptable when someone could have
@@ -155,11 +179,13 @@ been asked cheaply.
 
 ## Quick reference
 
-| Step    | Action                                                                                                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------- |
-| Locate  | `$ARTIFACTS/registers/<branch>.md`, `/` → `-`; print the path when written                                            |
-| States  | `verified: <path:line>` proceeds · `assumed` proceeds **and is stated in the hand-back** · `blocked: <who>` **stops** |
-| Blocked | Post the rule as an answerable question, a named person, the fork, and what can proceed without it                    |
-| Resume  | Read the register first; a `blocked` row is live until answered                                                       |
-| PR time | Diff every row against the code as built; surface `assumed` rows in the PR description                                |
-| Drain   | A rule expressible as a test graduates out — delete the row, name the test                                            |
+| Step    | Action                                                                                                                                        |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locate  | `domain-rule` issues linked `discovered-from` to the claimed work issue; read with `bd dep list "$WORK" --direction up -t discovered-from`    |
+| States  | closed `verified: <path:line>` proceeds · closed `assumed` proceeds **and is stated in the hand-back** · open `human` + blocks work **stops** |
+| Blocked | The description is the answerable question, a named person, the fork, and what can proceed without it                                         |
+| Answer  | Only the user's answer: close `verified: <person>, <date>`, remove the `human` label                                                          |
+| Resume  | Run the read first; an open rule is live until answered                                                                                       |
+| PR time | Diff every rule against the code as built; surface `assumed` rules in the PR description                                                      |
+| Drain   | A rule expressible as a test graduates — label `graduated`, append the test name                                                              |
+| No bd   | Nothing persisted; blocked still stops in chat, assumed still goes in the hand-back                                                           |
