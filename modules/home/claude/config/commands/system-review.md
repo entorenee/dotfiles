@@ -16,7 +16,7 @@ bash "$HOME/.claude/skills/skill-reviewer/inventory.sh" --json
 bash "$HOME/.claude/skills/skill-reviewer/signals.sh" --aging
 bash "$HOME/.claude/skills/skill-reviewer/signals.sh" --since <date of the oldest unscored prediction>
 bash "$HOME/.claude/skills/skill-reviewer/signals.sh" --hooks
-bash "$HOME/.claude/hooks/prose-budget-guard.sh" --selftest
+bash "$HOME/.claude/hooks/comment-review-stop.sh" --selftest
 bash "$HOME/.claude/skills/skill-reviewer/sweep-due.sh" --ran
 ```
 

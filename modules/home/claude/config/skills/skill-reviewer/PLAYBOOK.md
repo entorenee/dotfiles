@@ -302,8 +302,7 @@ Proposed, and deliberately small:
    report rather than absorbing into a column of dashes.
 5. **Add `--selftest` to the ledger parser**, with the fixtures used here
    (absent / empty / well-formed / off-convention date / two repo keys).
-   Precedent exists: `signals.sh --verify` and the prose guard's selftest, which
-   passes 13/13.
+   Precedent exists: `signals.sh --verify`.
 
 Deliberately _not_ proposed: anything that makes the sweep slower. F5 shows the
 budget is not the constraint, but a two-minute job is the only kind that survives
