@@ -299,6 +299,13 @@ in {
           "Bash(bd close*)"
           "Bash(bd dep*)"
           "Bash(bd version*)"
+          # feature-plan's kickoff molecule. `bd mol burn` deletes issues, so it
+          # prompts like `bd delete`; bd-gate-guard.sh covers resolving gates.
+          "Bash(bd mol pour*)"
+          "Bash(bd mol current*)"
+          "Bash(bd gate create*)"
+          "Bash(bd gate list*)"
+          "Bash(bd formula list*)"
           # git read-only
           "Bash(git log*)"
           "Bash(git diff*)"
