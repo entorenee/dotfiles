@@ -23,7 +23,6 @@ in {
       age # age-keygen, for generating the per-machine unlock identities
       agenix # from agenix.overlays.default in flake.nix, not nixpkgs
       bash # tmux theme needs a more recent version of bash
-      unstable.beads # `bd`; stable 26.05 lags (1.0.x) behind its Dolt-era releases
       caddy
       cargo # Nix LSP dependency
       git-lfs
@@ -40,8 +39,4 @@ in {
       pkgs.terminal-notifier # claude-code Notification hook banner
       pkgs.yubikey-manager
     ];
-
-  # This prevents failing builds in CIs which monitor every branch.
-  # The data itself lives in `refs/dolt/data` and is unaffected.
-  home.sessionVariables.DOLT_REMOTE_INFO_BRANCH = "";
 }

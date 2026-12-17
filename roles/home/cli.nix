@@ -5,6 +5,7 @@
     ./base.nix
 
     ../../modules/home/cli-pkgs.nix
+    ../../modules/home/beads
     ../../modules/home/claude
     ../../modules/home/docker
     ../../modules/home/gh
