@@ -77,10 +77,11 @@ let "Alternatives considered" capture its output. Skip it when the ticket names 
 or the codebase already has the pattern to mirror — then say which alternatives went
 unexplored, rather than letting the section imply it was exhaustive.
 
-**Open the register unconditionally.** Invoke `domain-register`. The design's real risk is
-not a missing alternative, it is a product rule the repository does not contain. A rule you
-cannot settle is a `blocked` row that **stops the design** — not a sentence hedged in a
-paragraph, which proceeds by default and is never read again.
+**Open the register unconditionally.** Invoke `domain-register`; its rules attach to the
+epic. The design's real risk is not a missing alternative, it is a product rule the
+repository does not contain. A rule you cannot settle is a `blocked` rule that **stops the
+design** — it holds the epic, and so every phase, out of `bd ready` — not a sentence hedged
+in a paragraph, which proceeds by default and is never read again.
 
 ## Intake (step `intake`)
 
@@ -103,7 +104,7 @@ Write these sections, in this order, to a scratchpad file, then
 **Repo:** <repo name>
 **Branch:** `<branch>` · **Base:** `<base>`
 **Ticket:** <link or ID>
-**Register:** `$ARTIFACTS/registers/<branch>.md`
+**Domain rules:** `bd dep list <epic> --direction up -t discovered-from`
 
 > Self-contained. Whatever conversation produced this is not available in the session
 > that executes it. If no brainstorm informed it, say so here rather than letting the
@@ -162,8 +163,8 @@ from Out of scope: this is _tempting and refused_, that is _never in frame_.
 
 ## Domain assumptions
 
-Lift the register's rows for this branch. Every `assumed` row appears here. A `blocked`
-row means the design is not ready for sign-off.
+Lift the epic's `domain-rule` issues. Every `assumed` rule appears here. An open (`blocked`)
+rule means the design is not ready for sign-off.
 
 ## Telemetry (if observability matters)
 
@@ -186,9 +187,9 @@ no fallback is a research request, not a design.
 
 List every load-bearing premise in the design and mark it `verified` / `inferred` /
 `assumed`. Code and tool-behavior claims are confirmed or refuted with `file:line` or a named
-probe; a negative claim names the search that was run. Domain claims with no register row go
+probe; a negative claim names the search that was run. Domain claims with no rule issue go
 to the user. Fold corrections into the design with `--design-file`, then print a 3–5 bullet
-summary — approach, files affected, key edge cases, any `assumed` rows — name the `breakdown`
+summary — approach, files affected, key edge cases, any `assumed` rules — name the `breakdown`
 gate, and stop the turn.
 
 ## Breakdown (step `breakdown`, behind the design gate)
@@ -359,7 +360,7 @@ anything that deviated from the design go to the QA task with `--append-notes`.
 | Files              | Exhaustive. If implementation deviates, the design is revised, not quietly widened                   |
 | Edge cases         | The five minimum cases above, each with its handling                                                 |
 | Premises           | Every load-bearing claim marked; code claims cite `file:line` or a probe                             |
-| Domain assumptions | Every `assumed` register row surfaced; no `blocked` row outstanding                                  |
+| Domain assumptions | Every `assumed` rule surfaced; no `blocked` rule outstanding                                         |
 | Out of scope       | Explicit, and distinguished from "why not X in v1"                                                   |
 | Open questions     | Each has a fallback                                                                                  |
 | Phases             | 3–5 commits, each a vertical slice of ~2–5 files, each with What to test and What could go wrong     |
@@ -373,7 +374,7 @@ anything that deviated from the design go to the QA task with `--append-notes`.
 - **Open questions with no fallback.** A plan punts cleanly; a research request blocks.
 - **Touching a gate.** Closing, claiming or resolving one — or handing over the command to — signs off on the user's behalf. Name it and stop.
 - **Working around a held step.** If `bd ready` withholds the next step, a gate is open. Doing that step's work anyway is the same as closing the gate.
-- **Skipping the register and hedging the rule in prose instead.** Prose proceeds by default. That is the whole failure the register's `blocked` state exists to catch.
+- **Skipping the register and hedging the rule in prose instead.** Prose proceeds by default. That is the whole failure a `blocked` rule exists to catch.
 - **QA with the happy path first.** Risk-order it. The checklist earns its keep when something breaks.
 - **Treating QA as test cases for QE.** It is a checklist for the engineer to walk on real devices, plus a deviation log.
 - **Letting the design become a narrative.** It is a reference. Any one section should be readable without the rest.

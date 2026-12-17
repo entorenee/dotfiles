@@ -22,7 +22,7 @@ title = "Intake for {{ticket}}"
 description = """
 Epic: {{epic}}. If that is 'new', create one with bd create --type=epic titled for {{ticket}}; otherwise adopt it. Claim the epic, and append 'epic: <id>' to this molecule's root issue with --append-notes. Never add a dependency between the epic and the molecule.
 
-Follow the feature-plan skill's Intake section: the ticket, the branch's domain register, patterns to mirror, and the project's commands."""
+Follow the feature-plan skill's Intake section: the ticket, the epic's domain rules, patterns to mirror, and the project's commands."""
 
 [[steps]]
 id = "design"
@@ -34,7 +34,7 @@ description = "Follow the feature-plan skill's Design section: approach, alterna
 id = "premises"
 title = "Cross-examine the design's premises for {{ticket}}"
 needs = ["design"]
-description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no register row to the user. Fold corrections into the epic's design with --design-file, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
+description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no rule issue to the user. Fold corrections into the epic's design with --design-file, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
 
 [[steps]]
 id = "breakdown"

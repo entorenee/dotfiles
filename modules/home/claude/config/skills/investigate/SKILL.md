@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Use when investigating bugs, test failures, or unexpected behavior — adds the local gates that upstream debugging skills do not have: a batched intake, the domain register, existing-test analysis, and a mandatory hand-back before any fix. Delegates the root-cause method to superpowers:systematic-debugging and the fix loop to superpowers:test-driven-development rather than restating either.
+description: Use when investigating bugs, test failures, or unexpected behavior — adds the local gates that upstream debugging skills do not have: a batched intake, domain rules read from bd, existing-test analysis, and a mandatory hand-back before any fix. Delegates the root-cause method to superpowers:systematic-debugging and the fix loop to superpowers:test-driven-development rather than restating either.
 ---
 
 # Investigate
@@ -50,18 +50,20 @@ ticket, issue, or doc, via the Asana MCP, `gh`, or WebFetch — before asking an
 | Repro status / steps | No        | Ask in this round                      |
 | Hypothesis           | No        | Fine to omit; step 2 generates its own |
 
-**Read the branch register now, and fold anything live into this same ask:**
+**Read the work issue's domain rules now, and fold anything live into this same ask.** The
+work issue is the one this session claimed; if none is claimed yet, create and claim it
+first — rules attach to it, not to the branch:
 
 ```bash
-ARTIFACTS="${MY_AGENT_ARTIFACTS_ROOT:?run 'make rebuild', then start a new session}/$(basename -s .git \
-  "$(git remote get-url origin 2>/dev/null || git rev-parse --show-toplevel)")"
-cat "$ARTIFACTS/registers/$(git rev-parse --abbrev-ref HEAD | tr '/' '-').md" 2>/dev/null
+WORK=<the issue this session claimed>
+bd dep list "$WORK" --direction up -t discovered-from --json \
+  | jq -r '.[] | select(.labels | index("domain-rule")) | "\(.status)\t\(.close_reason // "")\t\(.title)"'
 ```
 
-No register is the normal case and needs no comment. If one exists, a `blocked` row is
-live until someone answered it — see `domain-register`. **Its question goes in this
-message**, not three steps later: one ask to one person is the whole reason the register
-is read at intake rather than at root cause.
+No rules is the normal case and needs no comment, as is a repo with no beads database. An
+open rule is `blocked` and live until someone answered it — see `domain-register`. **Its
+question goes in this message**, not three steps later: one ask to one person is the whole
+reason the rules are read at intake rather than at root cause.
 
 Then **ask once.** Batch every gap into a single round. Do not ask serially, and do not
 ask for anything you can reasonably infer.
@@ -95,18 +97,18 @@ positive; every class had already moved to async, so the missing email was only 
 orientation's; a column that looked like the obvious join key was "not the right case" and
 a hardcoded map was wanted.
 
-None of that is discoverable from source. Record each as a register row — **invoke
-`domain-register`** for the format and the graduation rule.
+None of that is discoverable from source. Record each as a `domain-rule` issue on the work
+issue — **invoke `domain-register`** for the commands, the format and the graduation rule.
 
-**Three states, and only two proceed.** `verified: <path:line>` and `assumed` both
-continue, so alone they leave a load-bearing guess indistinguishable from a cited fact.
-`blocked: <who can answer>` **stops.** Do everything that does not depend on the answer,
-then stop and name both the question and the person. **Do not downgrade a `blocked` row by
-picking the likelier reading** — that is the move the state exists to prevent, and it
-leaves no trace.
+**Three states, and only two proceed.** A rule closed `verified: <path:line>` or `assumed`
+continues, so alone they leave a load-bearing guess indistinguishable from a cited fact. A
+`blocked` rule stays open and holds the work issue out of `bd ready` — it **stops.** Do
+everything that does not depend on the answer, then stop and name both the question and the
+person. **Do not downgrade a `blocked` rule by picking the likelier reading** — that is the
+move the state exists to prevent, and it leaves no trace.
 
 A divergence between two surfaces may mean they answer different questions rather than
-that one is broken. That is a register row, not a bug, until someone confirms which.
+that one is broken. That is a domain rule, not a bug, until someone confirms which.
 
 ## 5. Check the existing tests before fixing
 
@@ -131,7 +133,7 @@ Post four things, then stop:
 
 1. **Root cause**, one sentence: the mechanism, not the symptom.
 2. **The fix you intend**, and at which layer.
-3. **Assumptions it rests on** — every `assumed` register row, stated.
+3. **Assumptions it rests on** — every `assumed` rule, stated.
 4. **Whether the fix stays inside the scope you confirmed.** If not, say so and ask; do
    not widen it on your own authority. Recorded corrections here: _"I don't want to change
    the contract without more engineering discussion"_, _"let's keep the out of scope items
@@ -179,14 +181,14 @@ Report which files changed. Do not stage or commit.
 
 ## Quick reference
 
-| Step | Gate                                                                             |
-| ---- | -------------------------------------------------------------------------------- |
-| 1    | Slots filled; register read; **one** batched ask including any `blocked` row     |
-| 2    | `superpowers:systematic-debugging` invoked — unconditionally, not on judgment    |
-| 3    | Own environment and deployed config ruled out, or "local only" stated            |
-| 4    | Every product assumption a register row; a `blocked` row stopped the run         |
-| 5    | Existing tests checked; a passing test over buggy code investigated, not trusted |
-| 6    | **Root cause, fix, assumptions, scope posted — and stopped**                     |
-| 7    | `superpowers:test-driven-development` invoked; minimal, no scope creep           |
-| 8    | Exit codes observed not inferred; one 3-attempt cap                              |
-| 9    | Unscoped suite if shared code; named human for infrastructure                    |
+| Step | Gate                                                                              |
+| ---- | --------------------------------------------------------------------------------- |
+| 1    | Slots filled; domain rules read; **one** batched ask including any `blocked` rule |
+| 2    | `superpowers:systematic-debugging` invoked — unconditionally, not on judgment     |
+| 3    | Own environment and deployed config ruled out, or "local only" stated             |
+| 4    | Every product assumption a `domain-rule` issue; a `blocked` rule stopped the run  |
+| 5    | Existing tests checked; a passing test over buggy code investigated, not trusted  |
+| 6    | **Root cause, fix, assumptions, scope posted — and stopped**                      |
+| 7    | `superpowers:test-driven-development` invoked; minimal, no scope creep            |
+| 8    | Exit codes observed not inferred; one 3-attempt cap                               |
+| 9    | Unscoped suite if shared code; named human for infrastructure                     |

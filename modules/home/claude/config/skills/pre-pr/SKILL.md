@@ -84,23 +84,29 @@ Accept in priority order:
 4. **None** — ask. If still none, continue without scope and note that scope
    compliance was skipped.
 
-### Artifacts root and branch register
+### Artifacts root, work issue and domain rules
+
+**The work issue** is the claimed, in-progress bd issue this branch's work belongs to
+(`bd list --status in_progress`). If several are in progress and nothing in the
+conversation says which one, **ask — do not guess**: rules read from the wrong issue
+produce a clean-looking diff of the wrong register.
 
 ```bash
 ARTIFACTS="${MY_AGENT_ARTIFACTS_ROOT:?run 'make rebuild', then start a new session}/$(basename -s .git \
   "$(git remote get-url origin 2>/dev/null || git rev-parse --show-toplevel)")"
-REGISTER="$ARTIFACTS/registers/$(git rev-parse --abbrev-ref HEAD | tr '/' '-').md"
-cat "$REGISTER" 2>/dev/null
+WORK=<the work issue>
+bd dep list "$WORK" --direction up -t discovered-from --json \
+  | jq -r '.[] | select(.labels | index("domain-rule")) | "\(.status)\t\(.close_reason // "")\t\(.title)"'
 ```
 
-`domain-register` specifies that a register is read on resume and **diffed at PR
-time**, and this phase is the only place that diff can happen — a row is checked
+`domain-register` specifies that the rules are read on resume and **diffed at PR
+time**, and this phase is the only place that diff can happen — a rule is checked
 against the code _as built_, which does not exist until the review pass has read the
-diff. Without it a register only ever accumulates rows, which is the failure it was
+diff. Without it a register only ever accumulates rules, which is the failure it was
 built to prevent.
 
-No register is the normal case: note it once and carry on. If one exists, hold every
-row until Phase 6 and resolve each against the diff there.
+No rules — or no beads database — is the normal case: note it once and carry on. If
+there are rules, hold every one until Phase 6 and resolve each against the diff there.
 
 ### Empty diff guard
 
@@ -356,19 +362,21 @@ resting on a comment rather than executable code belongs here.
 
 ## Domain register
 
-Required section. Write "No register for this branch" if none exists — do not omit it,
-or a missing diff is indistinguishable from a missing register. When one exists, report
-every row against the code as built, using `domain-register`'s four outcomes:
+Required section. Write "No domain rules for this work issue" if there are none (also
+for a repo with no beads database) — do not omit it, or a missing diff is
+indistinguishable from a missing register. When there are rules, name the work issue and
+report every rule against the code as built, using `domain-register`'s four outcomes:
 
-- `blocked` row still blocked — **the PR is not ready.** Say so rather than shipping
+- `blocked` rule still open — **the PR is not ready.** Say so rather than shipping
   around it, and repeat it in the chat summary; this is the one register finding that
   changes whether the branch should merge at all.
-- `assumed` row the implementation depends on — **goes in the PR description.** The
+- `assumed` rule the implementation depends on — **goes in the PR description.** The
   reviewer is the last person who can catch it.
-- `verified` row whose citation no longer resolves — re-verify. A moved line is not a
+- `verified` rule whose citation no longer resolves — re-verify. A moved line is not a
   wrong rule, but an unresolvable citation is not evidence.
-- a rule the work relied on that no row covers — add it, and note that the register
-  missed it. That is the register's own failure mode and it is worth recording.
+- a rule the work relied on that has no `domain-rule` issue — create it, and note that
+  the register missed it. That is the register's own failure mode and it is worth
+  recording.
 
 ## Still needs you
 
