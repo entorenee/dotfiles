@@ -1,45 +1,45 @@
 ---
 name: feature-plan
-description: Use when a feature is about to be built from a ticket and the work will span more than one sitting or more than one commit — locks the approach, alternatives, file layout, and out-of-scope, stops for sign-off, then turns it into phased commits with explicit MANUAL REVIEW CHECKPOINT gates (one commit per phase, not per task) and a paired risk-ordered QA checklist. Use it especially when the implementation looks obvious, since that is when wrong assumptions get built on. Not for bug fixes — use investigate.
+description: Use when a feature is about to be built from a ticket and the work will span more than one sitting or more than one commit — pours the mol-feature-kickoff molecule, writes the design onto a bd epic, cross-examines its premises, stops at human gates for design sign-off and for the commit chunks, then creates one phase task per commit with a human gate on every commit boundary, plus a risk-ordered QA checklist. Use it especially when the implementation looks obvious, since that is when wrong assumptions get built on. Not for bug fixes — use investigate.
 ---
 
 # Feature Plan
 
 ## Overview
 
-One skill, two artifacts, one sign-off gate in the middle.
+**The molecule is the sequence; this skill is the judgement inside each step.** Pouring
+`mol-feature-kickoff` (deployed to `~/.beads/formulas/` by `modules/home/beads`) creates
+six steps: intake, design, premises, breakdown, materialize, close-out. Its two human gates
+keep `breakdown` and `materialize` out of `bd ready` until the user closes them, so the
+sign-off stops hold in bd rather than in prose. The molecule is burned at close-out. The epic
+and its phase tasks are what last.
 
-| Artifact      | Path                                       | Holds                                                                                                                                                 |
-| ------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan document | `$ARTIFACTS/plans/YYYY-MM-DD-<slug>.md`    | **Design** — approach, alternatives, files, edge cases, out-of-scope. Signed off, then **Implementation** — phases and checkpoints appended below it. |
-| QA checklist  | `$ARTIFACTS/plans/YYYY-MM-DD-<slug>-qa.md` | Risk-ordered manual test matrix, checked off during testing                                                                                           |
+| Field / issue            | Holds                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| Epic `--design`          | **Design** — approach, alternatives, files, edge cases, out of scope          |
+| Epic notes               | The implementation preamble and the phase list, as approved at the chunk gate |
+| Epic `--acceptance`      | The risk-ordered QA checklist, checked off during testing                     |
+| One child task per phase | That phase's steps, verification commands, and checkpoint                     |
+| One human gate per phase | Blocks phase N+1 until the user has reviewed and committed phase N            |
 
-Artifact root: `CLAUDE.md` § Dev Artifact Storage.
+No plan file is written. Artifact files stay on one machine; bd syncs.
 
-**This skill is the two templates below plus two hard stops.** Everything else it needs
-is already loaded or already invoked, so it is not restated here:
+Everything else this skill needs is already loaded, so it is not restated here:
 
 | Subject                                           | Lives in                                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | One commit per phase, and why (the Yubikey touch) | `CLAUDE.md` § Plan Execution                                                           |
-| Artifact paths, and never committing them         | `CLAUDE.md` § Dev Artifact Storage                                                     |
 | Build/test/lint command discovery                 | `CLAUDE.md` § Project Command Discovery                                                |
 | Never staging or committing                       | `CLAUDE.md` § Git                                                                      |
-| Executing the phases once written                 | `superpowers:executing-plans`, or `superpowers:subagent-driven-development` in-session |
-
-**Design and implementation share one document** because split apart they duplicated six
-sections. The **QA checklist stays separate** because it is checked off while testing,
-against a document that must not shift underneath the tester.
-
-The sign-off gate is what makes the design authoritative: phases are not written until the
-design half is approved, because once they exist the design assumptions are baked in.
+| Gate enforcement                                  | `hooks/bd-gate-guard.sh` denies Claude closing, claiming or resolving a gate           |
+| Executing the phases once created                 | `superpowers:executing-plans`, or `superpowers:subagent-driven-development` in-session |
 
 ## When to Use
 
-- New feature work from a ticket (Asana, GitHub issue, Linear) that needs more than one commit
+- New feature work from a ticket (Asana, GitHub issue, Linear, bd) that needs more than one commit
 - A non-trivial refactor or architectural change that needs alignment before code
-- Mid-flight: the design was revised and the phases need regenerating
-- User asks: "write a design doc", "write the TDD", "design this", "plan this feature", "write the plan"
+- Mid-flight: the design was revised and the phases need regenerating — see "Revising mid-flight"
+- User asks: "write a design doc", "design this", "plan this feature", "write the plan"
 
 ## When NOT to Use
 
@@ -47,70 +47,73 @@ design half is approved, because once they exist the design assumptions are bake
 - The work is one file and one commit — a plan is ceremony
 - A bug, test failure, or unexpected behavior → `investigate`
 
-**Not having a design is not a reason to refuse.** This skill writes the design, so
-there is nothing to redirect to. When the approach is already settled, keep the design
-half short and say so — a thin design that names the files and the out-of-scope is worth
-more than a padded one. Do not manufacture alternatives to fill a section.
+**Not having a design is not a reason to refuse.** This skill writes the design. When the
+approach is already settled, keep the design short and say so — a thin design that names the
+files and the out of scope is worth more than a padded one. Do not manufacture alternatives.
 
-## Before writing: brainstorm if the space is open, and open the register always
+## Start: beads, resume, pour
+
+1. **Confirm a beads database.** `bd list --limit 1` must exit 0. If it fails, **stop**: hand
+   over `! bd init` (init is the user's to run) and do nothing else.
+2. **Check for a kickoff in progress.** `bd mol current`, and
+   `bd list --all --desc-contains "<ticket>"` for an existing epic. If a `mol-feature-kickoff`
+   molecule is open for this ticket, resume it at its current step instead of pouring another.
+   An existing epic with no molecule is adopted: pour with `--var epic=<id>`.
+3. **Pour.** `bd mol pour mol-feature-kickoff --var ticket=<ref>` (add `--var epic=<id>` to
+   adopt one). Note the molecule root ID it prints.
+4. **Work each step in order:** `bd update <step> --claim`, do what its description and the
+   matching section below say, then `bd close <step>`. `bd mol current <root>` shows where you
+   are; it also lists open gates as `[ready]`. Those are the user's, not work for you.
+
+**Gates belong to the user.** Never close, claim or resolve one, and never hand over
+`! bd gate resolve` — a pre-typed sign-off turns review into a reflex. Name the gate ID and
+what it signs off, then stop the turn. When the user says it is resolved, re-check with
+`bd mol current <root>` before continuing.
+
+## Before the design: brainstorm if the space is open, and open the register always
 
 **If the solution space is genuinely open, invoke `superpowers:brainstorming` first** and
-let "Alternatives considered" capture its output. Skip it when the ticket names the
-approach or the codebase already has the pattern to mirror — then say which alternatives
-went unexplored, rather than letting the section imply it was exhaustive.
+let "Alternatives considered" capture its output. Skip it when the ticket names the approach
+or the codebase already has the pattern to mirror — then say which alternatives went
+unexplored, rather than letting the section imply it was exhaustive.
 
 **Open the register unconditionally.** Invoke `domain-register`. The design's real risk is
 not a missing alternative, it is a product rule the repository does not contain. A rule you
 cannot settle is a `blocked` row that **stops the design** — not a sentence hedged in a
 paragraph, which proceeds by default and is never read again.
 
-## Inputs
+## Intake (step `intake`)
 
-Resolve before writing:
+Create or adopt the epic as the step says, `bd update <epic> --claim` (an unclaimed epic stays
+in `bd ready` while its worktree exists), then resolve:
 
-1. **Ticket reference** — Asana task ID/URL, GitHub issue number, or freeform description. Fetch via the relevant MCP / `gh` command. If there is no reference, ask.
-2. **Target paths** — `$ARTIFACTS/plans/YYYY-MM-DD-<slug>.md` and `-qa.md`. Today's date, kebab-case slug from the ticket title.
-3. **Branch + base branch** — from `git status` / `git remote`. Goes in the header.
-4. **Existing patterns to mirror** — `grep` for features that already exist. The design's strongest move is "we already do X for Y, mirror that here."
-5. **Project commands** — per `CLAUDE.md` § Project Command Discovery, resolved **before
-   writing**, because the phases quote them. Exact commands into the phases, never "run the
-   tests."
+1. **Ticket** — fetch it via the relevant MCP, `gh`, or `bd show`. If there is no reference, ask.
+2. **Branch + base branch** — from `git status` / `git remote`. Goes in the design header.
+3. **Existing patterns to mirror** — `grep` for features that already exist. The design's
+   strongest move is "we already do X for Y, mirror that here."
+4. **Project commands** — per `CLAUDE.md` § Project Command Discovery, resolved now, because
+   the phases quote them. Exact commands into the phases, never "run the tests."
 
-## Phase sizing
+## Design (step `design`)
 
-`CLAUDE.md` § Plan Execution already establishes one commit per phase and why. What it does
-not give you is the sizing call, which is this skill's job:
-
-**A phase is a vertical slice a reviewer would want as one commit — roughly 2–5 files.**
-"New hook + its tests" is one phase. "New component skeleton + lifecycle effects" is one.
-"Wiring into parent + safety effect + integration test" is one. A medium feature lands in
-3–5. At 8+ you are over-fragmenting; consolidate. A phase touching six files for a single
-conceptual change is worse than two touching three each.
-
-## Part 1 — the Design half
-
-Write these sections, in this order, then **stop**. Skip one only if it genuinely does not apply.
+Write these sections, in this order, to a scratchpad file, then
+`bd update <epic> --design-file <file>`. Skip one only if it genuinely does not apply.
 
 ```markdown
-# <Feature Title>
-
 **Repo:** <repo name>
-**Branch:** `<branch>` (in progress)
-**Base branch:** `<base>`
-**Ticket:** <Asana/GH link>
+**Branch:** `<branch>` · **Base:** `<base>`
+**Ticket:** <link or ID>
 **Register:** `$ARTIFACTS/registers/<branch>.md`
-**Last updated:** YYYY-MM-DD
-**Status:** design — awaiting sign-off
 
-> Self-contained. Whatever conversation produced this is not available in the worktree
-> where it will be executed. If no brainstorm informed it, say so here rather than
-> letting the alternatives section imply one did.
+> Self-contained. Whatever conversation produced this is not available in the session
+> that executes it. If no brainstorm informed it, say so here rather than letting the
+> alternatives section imply one did.
 
 ## Background
 
 Two paragraphs max. The _structural facts that shape the work_ — not a retelling of the
-ticket. Name an existing pattern in the codebase this should mirror, with a link, or
-state explicitly that there isn't one.
+ticket. Name an existing pattern in the codebase this should mirror, with a path, or state
+explicitly that there isn't one.
 
 ## Approach
 
@@ -119,7 +122,6 @@ One paragraph: the chosen approach.
 ### Alternatives considered and rejected
 
 - **<alternative>** — one-line reason for rejection.
-- **<alternative>** — one-line reason for rejection.
 
 ### User flow (if user-facing)
 
@@ -127,9 +129,9 @@ Numbered, 4–8 steps, from the user's perspective.
 
 ## Files
 
-The single file table for this document. **Exhaustive, not representative** — the
-phases below draw their scope from it, and implementation touching a file outside it
-means the design needs revising rather than silently expanding.
+**Exhaustive, not representative** — the phases draw their scope from it, and
+implementation touching a file outside it means the design needs revising rather than
+silently expanding.
 
 | Path     | State    | Purpose      |
 | -------- | -------- | ------------ |
@@ -140,8 +142,8 @@ No other files change.
 
 ## <Per-component design sections>
 
-One subsection per row above. Interface boundaries — signatures, `interface`s, JSX
-shape — never full implementations.
+One subsection per row above. Interface boundaries — signatures, `interface`s, JSX shape —
+never full implementations.
 
 ## <Lifecycle / contract section if applicable>
 
@@ -160,96 +162,103 @@ from Out of scope: this is _tempting and refused_, that is _never in frame_.
 
 ## Domain assumptions
 
-Lift the register's rows for this branch. Every `assumed` row appears here — an
-assumption the reviewer never sees is indistinguishable from one nobody made. A
-`blocked` row means this document is not ready for sign-off.
+Lift the register's rows for this branch. Every `assumed` row appears here. A `blocked`
+row means the design is not ready for sign-off.
 
 ## Telemetry (if observability matters)
 
-Event names and sample payloads. Part of the design, not an afterthought.
+Event names and sample payloads.
 
 ## Out of scope
 
-Explicit non-goals. If a reviewer could ask "why didn't you do X?", X belongs here or
-in "Why we are not handling X in v1".
+Explicit non-goals. If a reviewer could ask "why didn't you do X?", X belongs here or in
+"Why we are not handling X in v1".
 
 ## Open questions to resolve at implementation time
 
-Each carries a known fallback, so a wrong answer does not block execution. A question
-with no fallback is a research request, not a design.
+Each carries a known fallback, so a wrong answer does not block execution. A question with
+no fallback is a research request, not a design.
 
 1. **<question>** — fallback if unclear.
 ```
 
-### HARD STOP — design sign-off
+## Premises (step `premises`)
 
-1. **Print the absolute path.**
-2. **Print a 3–5 bullet summary**: chosen approach, files affected, key edge cases, any `assumed` register rows.
-3. **Stop the turn.** Do not write phases. Wait for explicit sign-off — "design looks good", "proceed to plan".
-4. If changes are requested, edit and re-print. Still do not write phases.
+List every load-bearing premise in the design and mark it `verified` / `inferred` /
+`assumed`. Code and tool-behavior claims are confirmed or refuted with `file:line` or a named
+probe; a negative claim names the search that was run. Domain claims with no register row go
+to the user. Fold corrections into the design with `--design-file`, then print a 3–5 bullet
+summary — approach, files affected, key edge cases, any `assumed` rows — name the `breakdown`
+gate, and stop the turn.
 
-## Part 2 — the Implementation half
+## Breakdown (step `breakdown`, behind the design gate)
 
-Appended to the **same document** after sign-off. Update the header's `Status:` to
-`design signed off — implementing`.
+### Phase sizing
 
-````markdown
----
+**A phase is a vertical slice a reviewer would want as one commit — roughly 2–5 files.**
+"New hook + its tests" is one phase. "Wiring into parent + safety effect + integration test"
+is one. A medium feature lands in 3–5. At 8+ you are over-fragmenting; consolidate. A phase
+touching six files for a single conceptual change is worse than two touching three each.
 
-# Implementation
+### What to write
+
+Append the preamble and the phase list to the epic with `--append-notes`:
+
+```markdown
+## Implementation
 
 **Goal:** one sentence.
-
-**Tech stack:** relevant libraries and frameworks, with versions where they matter.
-
-**Commands:** the exact commands discovered from the manifest — typecheck, lint, test.
-
-### Current state / Target state (if architectural)
-
-ASCII diagram or table for each. Skip when the change is not structural.
+**Tech stack:** relevant libraries, with versions where they matter.
+**Commands:** the exact typecheck, lint and test commands from the manifest.
 
 ### Constraints
 
-- One bullet per constraint, including project-specific gotchas (peer dep conflicts, API limits)
-- **Git:** do not run `git add`, `git commit`, or any staging command. Report changed files and wait for the developer to review and commit.
-- **Deviation:** if a step cannot be built as written, or something not in this plan looks worth adding, stop and ask before building it. Building it and disclosing it afterwards is not asking.
+- One bullet per constraint, including project-specific gotchas.
+- **Git:** never `git add` or `git commit`. Report changed files and wait for the user.
+- **Deviation:** if a step cannot be built as written, or something not in this plan looks
+  worth adding, stop and ask before building it. Building it and disclosing it afterwards
+  is not asking.
 
----
+### Phases
 
-## Phase 1: <Phase Title>
+1. **<Phase title>** — files: `a`, `b` — the checkpoint reviews <what>.
+2. ...
+```
 
+Write the QA checklist (template below) to the epic with
+`bd update <epic> --acceptance "$(cat <file>)"`.
+
+Then list the phases in chat — files touched, what each checkpoint reviews — and ask: _"These
+are the N commits I'll build. I stop after each for you to review and commit. Confirm or
+adjust the boundaries."_ Negotiate granularity here. **Resolve every stop/continue question
+now, never at execution time.** Name the `materialize` gate and stop the turn.
+
+## Materialize (step `materialize`, behind the chunks gate)
+
+Create each phase task with `bd create --parent <epic> --type=task --body-file <file>`, the
+file holding that phase's body:
+
+````markdown
 One paragraph: what this phase delivers.
 
-### Task 1.1: <Task Title>
+### Task N.1: <title>
 
-**Files:** Modify/Create `path` — drawn from the Files table above.
+**Files:** Modify/Create `path` — drawn from the design's Files table.
 
-**Step 1: <Action>**
-
-Detail, with snippets where they help. Test-first encouraged; the phase as a whole must
-have tests.
+**Step 1: <Action>** — detail, with snippets where they help. Test-first encouraged; the
+phase as a whole must have tests.
 
 **Step 2: Verify**
 
 ```bash
-<exact command from Commands above>
+<exact command from Commands>
 ```
 
 Expected: no new errors.
 
-### Task 1.2: <Task Title>
+### Checkpoint
 
-As above.
-
-### -- MANUAL REVIEW CHECKPOINT 1 --
-
-**Files changed in this phase:** `<list>`
-
-**Suggested commit message:**
-
-```
-<message>
-```
+**Suggested commit message:** `<message>`
 
 **What to test:**
 
@@ -258,36 +267,39 @@ As above.
 **What could go wrong:**
 
 - <risk, and how to recover>
-
-**STOP here. Wait for the user to commit and confirm before starting Phase 2.**
-
----
-
-## Phase 2: <Phase Title>
-
-As above, with its own checkpoint.
-
----
-
-## Summary of changes
-
-| File   | Change      |
-| ------ | ----------- |
-| `path` | Description |
-
-Reconcile against the Files table. A divergence is a design revision, not a footnote.
 ````
+
+Then the QA task, the gates, and `check-gates.sh` as the step describes. The gate titles name
+the phase they wait on, so `bd gate list` reads as a list of what the user owes.
+
+## Close-out (step `close-out`)
+
+As the step describes. **Do not start phase 1.** Wait for "execute" or similar.
+
+## Executing the phases
+
+`bd ready` surfaces one phase at a time. For each: `bd update <phase> --claim`, build it,
+verify it, then hand back with the issue ID and the phase's checkpoint — files changed,
+suggested commit message, what to test, what could go wrong — and `bd close <phase>`. Stop.
+The next phase stays out of `bd ready` until the user commits and resolves its gate. If
+`bd ready` shows no phase while the epic has open tasks, a gate is waiting: name it and stop.
+
+## Revising mid-flight
+
+A design change goes to `bd update <epic> --design-file <file>`, never to a new plan file.
+If it changes the phases, propose the new list in chat and get it approved before touching
+tasks. Then close or re-scope the open phase tasks, create new ones with their gates the
+same way materialize does, and re-run `~/.claude/skills/feature-plan/check-gates.sh <epic>`.
 
 ## The QA checklist
 
-A separate file, so it can be checked off while testing without the plan shifting underneath it.
+Stored in the epic's `--acceptance`, so it can be checked off while testing without the
+design shifting underneath it.
 
 ```markdown
 # <Feature Title> — Manual QA Checklist
 
-**Branch:** `<branch>`
-**Plan:** `<plan path>`
-**Ticket:** <link>
+**Branch:** `<branch>` · **Epic:** <epic ID> · **Ticket:** <link>
 
 The only honest test of <user-facing feature> is a real <device> with a real <account>.
 
@@ -295,7 +307,6 @@ The only honest test of <user-facing feature> is a real <device> with a real <ac
 
 - [ ] <Build / deploy step>
 - [ ] <Test account ready>
-- [ ] <Capture tool ready>
 
 ## Highest-risk checks (do these first)
 
@@ -309,7 +320,7 @@ These have hedges specified in the design; if one fails, the fix path is already
 - [ ] **Pass** = <expected>
 - [ ] **Fail** = <failure mode>
 
-If fail: <fix path from the design half>.
+If fail: <fix path from the design>.
 
 ## Happy path
 
@@ -328,15 +339,6 @@ If fail: <fix path from the design half>.
 - [ ] **Before, <platform>** — <what to capture>
 - [ ] **After, <platform>** — <what to capture>
 
-## QA findings
-
-> Per finding: platform/device · which checklist item · what happened ·
-> fix-now / follow-up / wontfix · follow-up ticket if any.
-
-Also record anything that **deviated from the design half** during real-device testing.
-
-(empty until QA runs)
-
 ## Decision after QA
 
 - [ ] **Ship as-is**
@@ -345,12 +347,8 @@ Also record anything that **deviated from the design half** during real-device t
 - [ ] **Punt** — known issues documented as follow-ups and called out in the PR
 ```
 
-## HARD STOP — confirm the commit chunks
-
-1. **Print both absolute paths.**
-2. **Get explicit sign-off on the chunks.** Each phase is one commit-sized chunk and one review unit. List each — files touched, what its checkpoint reviews — then ask: _"These are the N commits I'll build. I stop after each for you to review and sign it. Confirm or adjust the boundaries before I start."_ Negotiate granularity here: too many stops is over-fragmented, too few and the user cannot review in reasonable units.
-3. **Resolve every stop/continue question now, never at execution time.** An unsure boundary is a planning question. Do not carry the ambiguity into execution and quietly resolve it as "keep going."
-4. **Do not auto-invoke execution.** Wait for "execute" or similar.
+QA findings — platform, checklist item, what happened, fix-now / follow-up / wontfix — and
+anything that deviated from the design go to the QA task with `--append-notes`.
 
 ## Quality Bar
 
@@ -360,10 +358,12 @@ Also record anything that **deviated from the design half** during real-device t
 | Alternatives       | Two or more, each with a one-line rejection reason — or an explicit note that the space was not open |
 | Files              | Exhaustive. If implementation deviates, the design is revised, not quietly widened                   |
 | Edge cases         | The five minimum cases above, each with its handling                                                 |
+| Premises           | Every load-bearing claim marked; code claims cite `file:line` or a probe                             |
 | Domain assumptions | Every `assumed` register row surfaced; no `blocked` row outstanding                                  |
 | Out of scope       | Explicit, and distinguished from "why not X in v1"                                                   |
 | Open questions     | Each has a fallback                                                                                  |
 | Phases             | 3–5 commits, each a vertical slice of ~2–5 files, each with What to test and What could go wrong     |
+| Gates              | `check-gates.sh <epic>` exits 0                                                                      |
 | QA                 | Risk-ordered, fix paths inline, decision matrix at the end                                           |
 
 ## Common Mistakes
@@ -371,9 +371,9 @@ Also record anything that **deviated from the design half** during real-device t
 - **Writing the design during implementation.** The point is locking scope before code. If implementation has started, this is a postmortem.
 - **A Files table that "covers most files."** Either exhaustive or wrong.
 - **Open questions with no fallback.** A plan punts cleanly; a research request blocks.
-- **Writing phases before sign-off.** Once phases exist the design assumptions are baked in, and redoing both costs more than waiting.
+- **Touching a gate.** Closing, claiming or resolving one — or handing over the command to — signs off on the user's behalf. Name it and stop.
+- **Working around a held step.** If `bd ready` withholds the next step, a gate is open. Doing that step's work anyway is the same as closing the gate.
 - **Skipping the register and hedging the rule in prose instead.** Prose proceeds by default. That is the whole failure the register's `blocked` state exists to catch.
-- **QA with the happy path first.** Risk-order it. The doc earns its keep when something breaks.
+- **QA with the happy path first.** Risk-order it. The checklist earns its keep when something breaks.
 - **Treating QA as test cases for QE.** It is a checklist for the engineer to walk on real devices, plus a deviation log.
-- **Letting the document become a narrative.** It is a reference. Any one section should be readable without the rest.
-- **Citing a specific plan file as an example.** Paths into a work repository go stale, and this repository is public.
+- **Letting the design become a narrative.** It is a reference. Any one section should be readable without the rest.

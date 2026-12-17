@@ -20,21 +20,21 @@ default = "new"
 id = "intake"
 title = "Intake for {{ticket}}"
 description = """
-Epic: {{epic}}. If that is 'new', create one with bd create --type=epic titled for {{ticket}}; otherwise adopt it. Append 'epic: <id>' to this molecule's root issue with --append-notes. Never add a dependency between the epic and the molecule.
+Epic: {{epic}}. If that is 'new', create one with bd create --type=epic titled for {{ticket}}; otherwise adopt it. Claim the epic, and append 'epic: <id>' to this molecule's root issue with --append-notes. Never add a dependency between the epic and the molecule.
 
-Read the ticket, the branch's domain register, and the code it touches, following the feature-plan skill's intake."""
+Follow the feature-plan skill's Intake section: the ticket, the branch's domain register, patterns to mirror, and the project's commands."""
 
 [[steps]]
 id = "design"
 title = "Write the design for {{ticket}} onto the epic"
 needs = ["intake"]
-description = "Follow the feature-plan skill's design half: approach, alternatives, file layout, out of scope. Write it to the epic with bd update <epic> --design \"$(cat <scratchpad file>)\"."
+description = "Follow the feature-plan skill's Design section: approach, alternatives, file layout, out of scope. Write it to the epic with bd update <epic> --design-file <scratchpad file>."
 
 [[steps]]
 id = "premises"
 title = "Cross-examine the design's premises for {{ticket}}"
 needs = ["design"]
-description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no register row to the user. Fold corrections into the epic's design, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
+description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no register row to the user. Fold corrections into the epic's design with --design-file, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
 
 [[steps]]
 id = "breakdown"
@@ -44,7 +44,7 @@ gate = { type = "human", timeout = "336h" }
 description = """
 Gate (user): read the design on the epic and close this step's gate to sign it off. Claude never closes, claims or resolves this gate.
 
-Follow the feature-plan skill's implementation half: one phase per commit, each with its files and verification commands, plus the risk-ordered QA checklist. Append both to the epic with --append-notes, list the phases, then stop the turn and ask the user to approve the chunks."""
+Follow the feature-plan skill's Breakdown section: append the implementation preamble and the phase list (one phase per commit) to the epic with --append-notes, and write the risk-ordered QA checklist to the epic's --acceptance. List the phases, then stop the turn and ask the user to approve the chunks."""
 
 [[steps]]
 id = "materialize"
@@ -54,7 +54,7 @@ gate = { type = "human", timeout = "336h" }
 description = """
 Gate (user): approve the phase list and close this step's gate. Claude never closes, claims or resolves this gate.
 
-For phases 1..N: bd create --parent <epic> --type=task, each phase depending on the one before it. Then a QA task under the epic depending on phase N. For every task after phase 1, run bd gate create --type=human --blocks <task> --title "Gate: user reviewed and committed <previous phase title>". Then run ~/.claude/skills/feature-plan/check-gates.sh <epic> and fix anything it reports before moving on."""
+For phases 1..N: bd create --parent <epic> --type=task --body-file <scratchpad file> with the phase body from the feature-plan skill's Materialize section, each phase depending on the one before it. Then a QA task under the epic depending on phase N. For every task after phase 1, run bd gate create --type=human --blocks <task> --title "Gate: user reviewed and committed <previous phase title>". Then run ~/.claude/skills/feature-plan/check-gates.sh <epic> and fix anything it reports before moving on."""
 
 [[steps]]
 id = "close-out"

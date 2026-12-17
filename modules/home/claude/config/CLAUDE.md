@@ -291,9 +291,9 @@ repos `bd` is where work state lives.
     work. This overrides `bd prime`'s "do not use MEMORY.md".
 - **Working an issue:** create it before the first product edit, read it (`bd ready`,
   `bd show`) on resume, and record progress with `bd update --append-notes`. Name the issue ID
-  when handing back a commit. The epic is the spec: `/beads-kickoff` moves an existing plan file
-  into it and deletes the file, and later design changes go to
-  `bd update <epic> --design "$(cat <scratchpad file>)"`.
+  when handing back a commit. The epic is the spec: `feature-plan` writes it, and later design
+  changes go to `bd update <epic> --design-file <scratchpad file>`. Human gates are mine to
+  resolve; when one holds the next phase, name it and stop.
 - **Friction from any session**, with the session ID in `-d`:
   `BEADS_DIR="$HOME/dotfiles/main/.beads" bd create "<one line>" -l friction -d "session <id>"`.
 - **Sync and init are mine:** I run `bd dolt pull` at session start, `bd dolt push` at the end,
