@@ -33,10 +33,13 @@ invoked, and re-stating it here has cost this file ~200 lines twice.
 | Discovering the project's build/test/lint commands                                                                                                   | `CLAUDE.md` § Project Command Discovery | It already names the `PROJECT_COMMANDS` block and the pass-verbatim-to-subagents rule |
 | Reporting pass/fail per check before claiming done                                                                                                   | `CLAUDE.md` § Verification              | Same rule, loaded every session                                                       |
 | Not expanding scope; deleting superseded logic                                                                                                       | `CLAUDE.md` § Scope & Approach          | Same                                                                                  |
-| Evidence before a severity or root-cause claim                                                                                                       | `CLAUDE.md` § Code Review & Diagnosis   | Same                                                                                  |
 | Artifact paths                                                                                                                                       | `CLAUDE.md` § Dev Artifact Storage      | Same                                                                                  |
 | Root-cause methodology — hypothesis discipline, backward value tracing, per-boundary instrumentation, the architecture question after three failures | `superpowers:systematic-debugging`      | Step 2 invokes it                                                                     |
 | The red-green fix loop                                                                                                                               | `superpowers:test-driven-development`   | Step 7 invokes it                                                                     |
+
+**Evidence before any severity or root-cause claim.** Quote the exact line or error message it
+rests on, and rate it only on what is literally present, never on a subagent's summary or a
+theory. Verify every subagent finding the same way before relaying it.
 
 ## 1. Intake — one round of questions, not several
 

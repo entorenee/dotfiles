@@ -11,8 +11,8 @@ exclude_commands = [
   "gh pr diff",  # compacted; line-by-line review needs the full diff
   "gh api",      # corrupts raw output piped to `base64 -d`
   # Restores a prompt: rewritten, it matches `Bash(rtk *)` in allow instead of
-  # its `permissions.ask` rule. Check any new ask rule with `rtk rewrite` and
-  # list it here if rewritten (deny rules pass through untouched).
+  # its `permissions.ask` rule. Every ask rule rtk rewrites needs an entry here;
+  # deny rules need none, since rtk leaves a denied command unrewritten.
   "gh pr edit",
   # Refuses -not/!/-o/-exec/-print0 with exit 1, which a pipe masks as an
   # empty result; silently drops unknown flags like -newermt.

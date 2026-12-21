@@ -144,6 +144,22 @@ _inferred_ blockers, which by definition have no denial to read.
 **The bucket is structural; the attribution is not.** Which shape in a compound
 command actually caused the denial is still yours to establish — see step 4.
 
+### Diagnose a prompt from both halves, and check rtk before proposing a rule
+
+A `PreToolUse` hook (`hooks/rtk-rewrite.sh`) pipes every Bash command through
+`rtk rewrite`, and its exit code decides permission before the allow/deny lists
+are consulted: `0` rewrites and returns `allow`, bypassing both lists; `3`
+rewrites without deciding, so the lists match the **rewritten** `rtk …` form;
+`1` and `2` pass the command through untouched. So a diagnosis needs both
+halves — each segment against `permissions.allow`/`permissions.deny`, **and**
+`rtk rewrite "<cmd>"` for its exit code. Either half alone has produced a wrong
+answer (`cd` was once blamed, and the wrong fix stuck for weeks).
+
+The same check gates every proposed `Bash(...)` allow rule: exit 0 or 3 means
+`Bash(rtk *)` already covers it and the rule is dead on arrival. Only exit 1
+is a real gap. This eliminated 7 of 10 proposed patterns in one audit. A
+proposed **deny** must cover the `rtk …` form when rtk exits 3.
+
 ## Step 4 — Census the denials, then pair them with their replacements
 
 The census is already built. Do not re-derive it, and do not grep result text:

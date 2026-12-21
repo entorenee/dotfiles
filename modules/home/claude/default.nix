@@ -98,6 +98,10 @@ in {
             }
             {
               type = "command";
+              command = "~/.claude/hooks/git-add-guard.sh";
+            }
+            {
+              type = "command";
               command = "~/.claude/hooks/rtk-rewrite.sh";
             }
           ];
@@ -305,6 +309,9 @@ in {
           "Bash(bd gate create*)"
           "Bash(bd gate list*)"
           "Bash(bd formula list*)"
+          # Intent-to-add only; git-add-guard.sh limits it to the dotfiles repo.
+          "Bash(git add -N *)"
+          "Bash(git add --intent-to-add *)"
           # git read-only
           "Bash(git log*)"
           "Bash(git diff*)"
@@ -422,17 +429,25 @@ in {
         "Bash(git push *--force-with-lease*)"
         "Bash(git reset --hard*)"
         "Bash(git commit*)"
-        # Staging is the user's own review marker, so it is theirs to set.
-        # One form is enough: rtk refuses to rewrite `git add` (measured on rtk
-        # 0.41.0, `rtk rewrite "git add ."` exits 2), and hooks/rtk-rewrite.sh
-        # passes exit 2 through unchanged, so no `rtk git add` form ever reaches
-        # the matcher for `Bash(rtk *)` to wave through. Same reason `git commit`
-        # above needs no twin. `git mv` stays permitted (exit 1, no rtk
-        # equivalent). A `Bash(rtk git add*)` twin was removed 2026-08-19 as
-        # unreachable — its comment claimed exit 3, which measurement disproved.
-        "Bash(git add*)"
+        # `git add` has no deny entry: deny would beat the intent-to-add allow,
+        # and cannot be scoped to one repo. hooks/git-add-guard.sh enforces it;
+        # hooks run in parallel on the original input, so rtk's rewrite to
+        # `rtk git add` never reaches the guard.
+        # No deny here needs an `rtk` twin: rtk reads these rules and leaves a
+        # denied command unrewritten (exit 2, rtk 1.2.1).
         # rtk proxy is an arbitrary-command escape hatch
         "Bash(rtk proxy*)"
+        # Beads sync and init are the user's: init auto-commits, and sync runs
+        # at their session boundaries. rtk passes all three through (exit 1).
+        "Bash(bd dolt push*)"
+        "Bash(bd dolt pull*)"
+        "Bash(bd init*)"
+        # Worktrees go through worktrunk, and the user creates them.
+        "Bash(git worktree add*)"
+        "Bash(git worktree remove*)"
+        "Bash(git worktree move*)"
+        "Bash(wt switch --create*)"
+        "Bash(wt switch -c*)"
         # pnpm exec sandbox escapes — block interpreters / shells / rm via pnpm exec
         "Bash(pnpm exec node*)"
         "Bash(pnpm exec sh*)"

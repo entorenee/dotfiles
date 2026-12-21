@@ -8,10 +8,12 @@
 # To add or change rewrite rules, edit the Rust registry — not this file.
 #
 # Exit code protocol for `rtk rewrite`:
-#   0 + stdout  Rewrite found, no deny/ask rule matched → auto-allow
-#   1           No RTK equivalent → pass through unchanged
+#   0 + stdout  Rewrite found, allow rules cover every command → auto-allow
+#   1           No RTK equivalent, or excluded in config → pass through unchanged
 #   2           Deny rule matched → pass through (Claude Code native deny handles it)
-#   3 + stdout  Ask rule matched → rewrite but let Claude Code prompt the user
+#   3 + stdout  Ask rule matched, or allow rules don't cover it → rewrite, no
+#               decision. The rewritten `rtk …` form then meets `Bash(rtk *)`
+#               in allow, voiding the ask rule: see exclude_commands.
 
 if ! command -v jq &>/dev/null; then
   echo "[rtk] WARNING: jq is not installed. Hook cannot rewrite commands. Install jq: https://jqlang.github.io/jq/download/" >&2

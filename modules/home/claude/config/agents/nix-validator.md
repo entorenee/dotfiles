@@ -1,6 +1,6 @@
 ---
 name: nix-validator
-description: Validates Nix/home-manager configuration changes by running nix eval and dry-run rebuild across all hosts (fw-skyler, lyra-silvertongue, hester-prynne) plus nix eval of the aarch64 NixOS Pi hosts (hub, airgap, uptime). Use after editing any Nix files in the dotfiles repo.
+description: Validates Nix/home-manager configuration changes by running nix eval and dry-run rebuild across all hosts (fw-skyler, lyra-silvertongue, hester-prynne) plus nix eval of the aarch64 NixOS Pi hosts (hub, airgap, uptime). Use at a commit boundary in the dotfiles repo, not after each Nix edit — a small edit needs only a plain `nix eval` of the affected host.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
