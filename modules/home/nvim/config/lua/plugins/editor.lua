@@ -56,7 +56,8 @@ return {
 			vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
 				group = lint_augroup,
 				callback = function()
-					-- Check if current file is a GitHub Actions workflow
+					-- Workflow files bypass linters_by_ft, so actionlint must stay on
+					-- Mason's ensure_installed even though no yaml entry names it.
 					local file_path = vim.api.nvim_buf_get_name(0)
 					if string.match(file_path, "%.github/workflows/.*%.ya?ml$") then
 						lint.try_lint("actionlint")

@@ -4,6 +4,8 @@
   ...
 }: {
   imports = [
+    # Stock sd-image only; never nixos-hardware here. See the matching comment
+    # in hosts/nixos/airgap/configuration.nix (7 LED flashes, no kernel).
     "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
     ../../../roles/nixos/base.nix
   ];

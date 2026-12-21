@@ -116,6 +116,15 @@
       ];
     };
 
+    # OAuth decides what can be declared here; the client secret is the line:
+    # - dynamic registration: bare {type, url}, then authenticate with /mcp.
+    # - pre-registered public (PKCE) client: add oauth = {clientId; callbackPort;}.
+    #   Unknown keys pass through to .mcp.json untouched.
+    # - confidential client (Asana): no channel for client_secret, so it lives
+    #   outside Nix, user-scoped (the default local scope binds it to one cwd):
+    #     claude mcp add --scope user --transport http --client-id "$ASANA_CLIENT_ID" \
+    #       --client-secret --callback-port 8080 asana https://mcp.asana.com/v2/mcp
+    #   Its tools are mcp__asana__*, unprefixed; the allow rules above rely on it.
     mcpServers = {
       expo = {
         type = "http";

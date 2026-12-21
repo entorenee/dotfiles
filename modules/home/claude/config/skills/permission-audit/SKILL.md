@@ -160,6 +160,15 @@ The same check gates every proposed `Bash(...)` allow rule: exit 0 or 3 means
 is a real gap. This eliminated 7 of 10 proposed patterns in one audit. A
 proposed **deny** must cover the `rtk …` form when rtk exits 3.
 
+### Propose MCP allows by verb, not by tool
+
+MCP tools share verb prefixes: read is `get_`, `list_`, `search_`, `find_`,
+`whoami`; write is `create_`, `delete_`, `edit_`, `update_`, `add_`, `remove_`,
+and similar. Propose one glob per read prefix (`mcp__asana__get_*`) rather than
+one entry per tool; write tools stay unmatched because their verbs differ. When
+a server mixes verbs (Expo's `build_info` reads, `build_run` writes), glob the
+read suffix instead (`*_info`, `*_list`, `*_logs`).
+
 ## Step 4 — Census the denials, then pair them with their replacements
 
 The census is already built. Do not re-derive it, and do not grep result text:

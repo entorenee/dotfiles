@@ -1,3 +1,8 @@
+---
+paths:
+  - "modules/home/nvim/**"
+---
+
 # Neovim Language Configuration Patterns
 
 ## Overview

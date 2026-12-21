@@ -1,6 +1,7 @@
 {...}: {
-  # Must equal this host's darwinConfigurations attribute name — see the
-  # "Pin every Darwin host's hostname" section of CLAUDE.md.
+  # Must equal this host's darwinConfigurations attribute name. Activation runs
+  # `scutil --set HostName`; left unset, macOS derives the hostname from DHCP or
+  # reverse DNS (seen as `Mac`) and `make rebuild` names a missing attribute.
   networking.hostName = "fw-skyler";
 
   # nixpkgs flags all of pnpm 10.x insecure. Must equal the version in

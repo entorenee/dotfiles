@@ -12,7 +12,7 @@
   # nothing publishes to cache.nixos.org (no Hydra jobset: nixos-hardware#854),
   # so it costs an 8+ hour on-device compile. Mainline is cached and enough for
   # these headless boards. Plain definition, so it beats the profile's mkDefault.
-  # Kernel changes need `nixos-rebuild boot` + reboot, not switch -- see CLAUDE.md.
+  # Kernel changes need `nixos-rebuild boot` + reboot, not switch.
   boot.kernelPackages = pkgs.linuxPackages;
 
   environment.systemPackages = with pkgs; [neovim tmux];
