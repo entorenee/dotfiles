@@ -3,14 +3,14 @@
   homebrew = {
     casks = [
       "backblaze"
-      "balenaetcher"
       "calibre"
+      "etcher"
       "freefilesync"
       "garmin-express"
       "jellyfin-media-player"
       "keepassxc"
       "libreoffice"
-      "little-snitch"
+      "little-snitch@6"
       "macfuse" # veracrypt depends on it.
       "nextcloud"
       "orcaslicer"
