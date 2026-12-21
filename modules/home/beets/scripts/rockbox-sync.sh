@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # `rockbox-sync [card]`: mirrors ~/Music/artists onto the player's card root,
-# copy-only, so a track removed here stays on the card until deleted by hand.
+# deleting card tracks that were renamed or removed here.
 # Playlists go through rockbox-playlists: generated ones are copied over,
 # hand-made ones merged both ways. The player's own settings are copied into
 # the repo before ../rockbox/base.cfg and its EQ presets are pushed.
@@ -47,7 +47,9 @@ beet splupdate
 
 # No trailing slash: the directory lands by name at the card root.
 # FAT32 keeps no owners or modes, and stores mtimes to 2 seconds.
-rsync -rt --modify-window=1 --info=progress2 "$HOME/Music/artists" "$card/"
+# --delete is scoped to artists/; the player's database drops the removed
+# tracks at its next update, so let that finish before playing.
+rsync -rt --modify-window=1 --delete --info=progress2 "$HOME/Music/artists" "$card/"
 
 mkdir -p "$card/playlists"
 rockbox-playlists "$HOME/Music/playlists" "$card/playlists"
