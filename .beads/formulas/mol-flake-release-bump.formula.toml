@@ -1,0 +1,133 @@
+formula = "mol-flake-release-bump"
+description = "Bump nixpkgs, home-manager and nix-darwin to a new NixOS release together, eval every host, then gate each machine's rebuild on the user."
+version = 1
+type = "workflow"
+pour = true
+
+[vars.release]
+description = "NixOS release, YY.MM (e.g. 27.05)"
+required = true
+pattern = "^[0-9]{2}\\.(05|11)$"
+
+[vars.exempt_hub]
+description = "true if hub is offline at pour time; open a follow-up issue for its rebuild instead"
+type = "bool"
+default = "false"
+
+[vars.exempt_uptime]
+description = "true if uptime is offline at pour time; open a follow-up issue for its deploy instead"
+type = "bool"
+default = "false"
+
+# A gate blocks its own step, and the gate issue's description is fixed
+# ("Async gate for step <id>"), so each user action is a gate and its
+# instructions open the gated step's description. Claude never claims or
+# closes a human gate. A host that drops offline mid-run: the user closes its
+# gate, and Claude closes the verify step with reason "exempt: tracked in <id>".
+
+[[steps]]
+id = "preflight"
+title = "Confirm {{release}} release branches exist for nixpkgs, home-manager, nix-darwin"
+description = """
+Check all three with bare `gh api` (not piped): repos/NixOS/nixpkgs/branches/nixos-{{release}}, repos/nix-community/home-manager/branches/release-{{release}}, repos/nix-darwin/nix-darwin/branches/nix-darwin-{{release}}.
+
+All three must exist. At 26.11 home-manager and nix-darwin lagged nixpkgs by about ten days. If either is missing, append the date to the tracking issue's notes and stop; do not bump nixpkgs alone."""
+
+[[steps]]
+id = "bump"
+title = "Bump flake inputs to {{release}} in a worktree"
+needs = ["preflight"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): create the worktree with `wt switch --create chore/flake-{{release}}` and move the session into it (`/cd`), then close this step's gate.
+
+Claude, in that worktree:
+- Point the nixpkgs, home-manager and nix-darwin URLs in flake.nix at the {{release}} branches, then `nix flake update` those three inputs (bare, unsandboxed).
+- Every input that takes nixpkgs must `follows` the root one. Confirm flake.lock has exactly one nixpkgs node; a second one is a missing follows (see 1lt, pcf, cyz).
+- Leave home.stateVersion (roles/home/minimal.nix) and system.stateVersion alone unless the release notes give a reason to change them."""
+
+[[steps]]
+id = "eval"
+title = "Eval every host on {{release}} and fix release assertions"
+needs = ["bump"]
+description = """
+Run a bare `nix eval` on each host attribute: darwinConfigurations.{fw-skyler,lyra-silvertongue}.system, homeConfigurations.hester-prynne.activationPackage, nixosConfigurations.{hub,airgap,uptime}.config.system.build.toplevel. Add any host flake.nix has gained since this formula was written.
+
+Fix renamed or removed options the new release asserts on (26.11: services.journald.extraConfig became services.journald.settings.Journal.*). For each fix, check what it renders, not just that eval passes.
+
+Record the three locked revs and each fix on the tracking issue, then hand back the changed files for review. Do not commit."""
+
+[[steps]]
+id = "landed"
+title = "Confirm the {{release}} bump is committed"
+needs = ["eval"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): review the diff and commit it, then close this step's gate.
+
+Claude: confirm with `git log -1 -- flake.lock` and `git status` that the commit holds the bump, and record its hash on the tracking issue."""
+
+[[steps]]
+id = "verify-lyra-silvertongue"
+title = "Verify lyra-silvertongue runs {{release}}"
+needs = ["landed"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): quit every Claude session on lyra-silvertongue, run `make rebuild` from the chore/flake-{{release}} worktree, then close this step's gate.
+
+Claude, in a new session on lyra-silvertongue: `readlink /run/current-system` names darwin-system-{{release}}.*, `hostname -s` is lyra-silvertongue, and `jq '.permissions.allow | length' ~/.claude/settings.json` succeeds (if the file is missing, the rebuild ran with a session open). Record all three."""
+
+[[steps]]
+id = "verify-fw-skyler"
+title = "Verify fw-skyler runs {{release}}"
+needs = ["landed"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): quit every Claude session on fw-skyler, run `make rebuild` from the chore/flake-{{release}} worktree, then close this step's gate.
+
+Claude, in a new session on fw-skyler: `readlink /run/current-system` names darwin-system-{{release}}.*, `hostname -s` is fw-skyler, and `jq '.permissions.allow | length' ~/.claude/settings.json` succeeds. Record all three."""
+
+[[steps]]
+id = "verify-hester-prynne"
+title = "Verify hester-prynne runs {{release}}"
+needs = ["landed"]
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): quit every Claude session on hester-prynne, run `make rebuild` from the chore/flake-{{release}} worktree, then close this step's gate.
+
+Claude, in a new session on hester-prynne: the live home-manager generation is the same store path as the branch's evaluated homeConfigurations.hester-prynne.activationPackage, and `jq '.permissions.allow | length' ~/.claude/settings.json` succeeds. Record both."""
+
+[[steps]]
+id = "verify-hub"
+title = "Verify hub runs {{release}}"
+needs = ["landed"]
+condition = "!{{exempt_hub}}"
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): on hub, check out the commit and run the hub rebuild command from CLAUDE.md's NixOS Pi Hosts table, then close this step's gate.
+
+Claude, in a session on hub: `readlink /run/current-system` names nixos-system-hub-{{release}}.*. Record it."""
+
+[[steps]]
+id = "verify-uptime"
+title = "Verify uptime runs {{release}}"
+needs = ["landed"]
+condition = "!{{exempt_uptime}}"
+gate = { type = "human", timeout = "336h" }
+description = """
+Gate (user): from hub, with the commit checked out (hub need not itself be rebuilt yet), run `make uptime-switch` (uptime is a Zero 2W and cannot rebuild itself), then close this step's gate.
+
+Claude, from hub: `ssh uptime readlink /run/current-system` names nixos-system-uptime-{{release}}.*, and uptime-kuma is active. Record both."""
+
+[[steps]]
+id = "close-out"
+title = "Close out the {{release}} flake bump"
+needs = [
+  "verify-lyra-silvertongue",
+  "verify-fw-skyler",
+  "verify-hester-prynne",
+  "verify-hub",
+  "verify-uptime",
+]
+description = """
+Every in-scope host is verified or closed as exempt. For each exempt host, make sure a follow-up issue exists for its rebuild and is linked to the tracking issue. airgap is image-built and is never rebuilt in place; its eval in the eval step is all it gets. Then close the tracking issue with the commit hash and the hosts verified."""
