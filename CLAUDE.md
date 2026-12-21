@@ -435,26 +435,6 @@ find ~/.claude -maxdepth 2 -type l -exec sh -c 'readlink -f "$1" | grep -q "^$HO
 
 It must print nothing, `~/.claude/{agents,commands,hooks,skills}` must be real directories, and every link under `~/.claude` must name a single generation.
 
-### Quit Claude sessions before rebuilding
-
-**`make rebuild` while a Claude Code session is running deletes `~/.claude/settings.json`.** Quit all sessions first, rebuild, then restart them.
-
-`make rebuild` refuses to run when it detects a live session, listing each one so you know what to quit. `make claude-sessions` shows the same list on its own. Override with `make rebuild FORCE=1` when you accept the loss.
-
-**Do not detect sessions with `pgrep -x claude` — it matches nothing, and a gate built on it fails silently.** The package is a Nix binary wrapper: `bin/claude` is a compiled stub that `execve`s `.claude-wrapped` in place, so the surviving process's `comm` reads `.claude-wrapped` and never `claude`. `-x` matches `comm`, so it always comes back empty. argv[0] _is_ still `claude`, which is why `pgrep -af claude` lists the session and makes the failure look like something else. Verified on hester-prynne with `/bin/pgrep` (absolute path, so no shell rewriting involved): `pgrep -x claude` exited 1 while `ps -o comm=` on the live PID printed `.claude-wrapped`.
-
-`pgrep` excludes only itself, never its ancestors, so running the rebuild from a separate terminal or tmux window changes nothing.
-
-`make rebuild` uses the `CLAUDE_PIDS` variable in the `Makefile` instead, matching either name on the basename (macOS `ps` reports `comm` as a full path). It is deliberately `ps`/`awk` only: `procps` is not declared anywhere in this config, and a missing `pgrep` made the old gate fail _open_ — `pgrep … 2>/dev/null` swallows "command not found" and the `&&` short-circuits to "no sessions running."
-
-The home-manager `claude-code` module deploys settings.json as a symlink to a store file installed `-Dm444` (`modules/programs/claude-code/default.nix`), so it is read-only. When a rebuild swaps that symlink to a new generation with different content, a _running_ Claude Code process notices the change a few minutes later and tries to write the file back; it cannot write the read-only target in place, so it unlinks first and the write never lands. The symlink is simply gone, and with it every permission rule — so everything starts prompting, silently.
-
-Verified 2026-07-28 on claude-code 2.1.220, five trials: three rebuilds with a session running all lost the file within ~5 minutes; a rebuild with no session running kept it; and manually relinking to the _same_ store target (no content change) survived 21 minutes. So the trigger is a content change observed by a live process, not the rebuild alone.
-
-**To recover: quit all sessions and re-run `make rebuild`.** Then confirm with `jq '.permissions.allow | length' ~/.claude/settings.json` — the failure mode is a missing file, not a malformed one, so any successful `jq` read means it is back.
-
-Do not try to reconstruct the symlink from the home-manager profile paths. Under nix-darwin they diverge: verified 2026-07-28, `~/.local/state/nix/profiles/home-manager/home-files/` had no `.claude/settings.json` at all, `~/.local/state/home-manager/gcroots/current-home/` pointed at a stale generation, and the live symlink pointed at a third — because home-manager runs as a nix-darwin module, so the authoritative `home-manager-files` derivation is referenced from the system generation rather than the home-manager profile. If you must relink by hand, take the target from `readlink ~/.claude/settings.json` _before_ it disappears.
-
 ### A repo's `settings.local.json` silently overrides the Nix config
 
 `<repo>/.claude/settings.local.json` takes precedence over the Nix-managed `~/.claude/settings.json`, and the `/sandbox` panel **writes to it**. Selecting a sandbox mode there persists `sandbox.enabled` per-repo, where it outranks the module.

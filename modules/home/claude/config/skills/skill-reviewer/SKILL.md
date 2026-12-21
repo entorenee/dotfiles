@@ -290,7 +290,7 @@ The date must be the token immediately after the em dash — the parser anchors 
 
 ### Step 7 — Report
 
-State what changed, what you deliberately did not change, and the one measurement that would prove the edits worked. Remind that skill edits are store-symlinked and need `make rebuild` with all Claude sessions quit.
+State what changed, what you deliberately did not change, and the one measurement that would prove the edits worked. Remind that skill edits are store-symlinked and need `make rebuild`.
 
 ## Rules
 

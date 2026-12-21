@@ -379,5 +379,4 @@ only what is approved.
   theirs to do.
 
 **Stop at the commit boundary.** Report which files changed and stop. Leave
-`make rebuild` to the user — a rebuild while any session is live deletes
-`settings.json` and every permission rule with it.
+`make rebuild` to the user.

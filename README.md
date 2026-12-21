@@ -103,8 +103,6 @@ Claude Code configuration is declaratively managed via the `modules/home/claude/
 - **Hooks**: Stored in `modules/home/claude/config/hooks/` and symlinked to `~/.claude/hooks/`.
 - **Skills, commands & agents**: Stored under `modules/home/claude/config/` and symlinked into `~/.claude/`. Adding a skill or command also needs it git-tracked before the rebuild — the permission entry is derived from the flake source, which cannot see untracked files.
 
-**Quit all Claude Code sessions before `make rebuild`.** A rebuild that changes `settings.json` while a session is live deletes it. `make rebuild` refuses when it detects one; `make claude-sessions` lists them.
-
 ### Linux note
 
 [RTK](https://github.com/rtk-ai/rtk) (Rust Token Killer) is installed via Homebrew on macOS but must be installed manually on Linux:

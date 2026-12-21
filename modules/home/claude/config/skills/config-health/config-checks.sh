@@ -46,12 +46,13 @@ emit() { printf '%s\t%s\t%s\n' "$1" "$2" "$3"; }
 settings_readable() { jq -e . "$SETTINGS" >/dev/null 2>&1; }
 
 # --- Check 1: settings.json symlink integrity ---------------------------------
-# The documented failure mode: a rebuild during a live session unlinks this file
-# and every permission rule vanishes silently. Missing file, not malformed one.
+# A missing file takes every permission rule with it, silently. claude-code
+# 2.1.220 unlinked it when a rebuild ran under a live session; 2.1.336 did not
+# (dotfiles-ka2.4). Missing file and malformed file are reported separately.
 check_symlink() {
   local n
   if [[ ! -e "$SETTINGS" ]]; then
-    emit FAIL symlink "settings.json MISSING at $SETTINGS — all permission rules are gone. Quit every session, re-run 'make rebuild'."
+    emit FAIL symlink "settings.json MISSING at $SETTINGS — all permission rules are gone. Re-run 'make rebuild'."
     return
   fi
   if ! n=$(jq -e '.permissions.allow | length' "$SETTINGS" 2>/dev/null); then
@@ -472,9 +473,8 @@ if [ "$MODE" = selftest ]; then
   printf '{"permissions":{"allow":["Bash(ls *)"],"deny":["Bash(rm -rf *)"]}}\n' >"$T/settings-good.json"
   printf 'not json at all\n' >"$T/settings-broken.json"
 
-  # The documented rebuild-during-a-live-session failure: a running session
-  # unlinks the file and every permission rule goes with it. Missing, not
-  # malformed — which is why the two cases below must stay distinguishable.
+  # A missing file and a malformed one need different fixes, so the two cases
+  # below must stay distinguishable.
   symcheck "an absent settings.json fails as MISSING" \
     "FAIL:symlink," "$T/none.json" "MISSING"
   symcheck "a readable settings.json passes" \
