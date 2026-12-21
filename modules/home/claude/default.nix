@@ -477,9 +477,8 @@ in {
         "Read(~/.npmrc)"
         "Read(~/.npm/**)"
         # Project-level .npmrc may hold a registry _authToken. Same
-        # project-relative scope as the .env rules below. The Bash patterns work
-        # here and not for .env because rtk refuses to rewrite `.npmrc` reads,
-        # so they run as written.
+        # project-relative scope as the .env rules below. Bash denies hold
+        # because rtk reads these rules and leaves a denied command unrewritten.
         "Read(**/.npmrc)"
         "Bash(cat *.npmrc*)"
         "Bash(grep *.npmrc*)"
@@ -487,10 +486,28 @@ in {
         "Bash(tail *.npmrc*)"
         # Whole env family, .env.example included — usually a placeholder, not
         # guaranteed to be. `**/` is project-relative, so this guards the project
-        # Claude is working in, not the filesystem. Read tool only: rtk rewrites
-        # `cat .env` into the allowed `rtk read`, so Bash patterns can't work.
+        # Claude is working in, not the filesystem.
         "Read(**/.env)"
         "Read(**/.env.*)"
+        # Every Bash pattern needs a wildcard before the end: rtk reads a lone
+        # trailing `*` as a word boundary, so `cat .env*` would miss
+        # `.env.local` there and rtk would rewrite it past this rule. grep is
+        # anchored on ` .env`/`/.env` so `process.env` patterns stay allowed.
+        "Bash(cat *.env)"
+        "Bash(cat *.env *)"
+        "Bash(cat *.env.*)"
+        "Bash(head *.env)"
+        "Bash(head *.env *)"
+        "Bash(head *.env.*)"
+        "Bash(tail *.env)"
+        "Bash(tail *.env *)"
+        "Bash(tail *.env.*)"
+        "Bash(grep * .env)"
+        "Bash(grep * .env *)"
+        "Bash(grep * .env.*)"
+        "Bash(grep */.env)"
+        "Bash(grep */.env *)"
+        "Bash(grep */.env.*)"
         "Read(~/.pypirc)"
         "Read(~/.gem/credentials)"
         "Read(~/Library/Keychains/**)"
