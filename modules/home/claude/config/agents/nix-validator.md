@@ -50,7 +50,7 @@ Report which files changed and which hosts they affect:
 - `roles/home/{minimal,base,cli,gui}.nix` → affects all three Macs/desktop (each opens its `homeImports` with `gui.nix`, and the tiers stack down from there) **and `hub`**, whose `homeImports` names `cli.nix` — so a `cli.nix`/`base.nix`/`minimal.nix` edit reaches the Pi too
 - `system/darwin.nix`, `lib/darwin.nix` → affects fw-skyler and lyra-silvertongue
 - `hosts/nixos/<name>/*.nix` → affects that Pi only (`hub`, `airgap`, or `uptime`)
-- `roles/nixos/base.nix` → affects all three Pis (every `configuration.nix` imports it)
+- `roles/nixos/{base,pi}.nix` → affects all three Pis (every `configuration.nix` imports `pi.nix`, which imports `base.nix`)
 - `modules/nixos/gpg-yubikey.nix` → affects hub and airgap only — uptime does not import it
 - `lib/nixos.nix` → affects all three Pis
 - `flake.nix`, `lib/home-manager-args.nix`, shared modules → affects all hosts

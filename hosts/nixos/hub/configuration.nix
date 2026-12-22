@@ -8,7 +8,7 @@
     # sd-image module whose populateFirmwareCommands nixos-hardware mkForces
     # over. Do not copy this import into an image-built host — see CLAUDE.md.
     nixos-hardware.nixosModules.raspberry-pi-4
-    ../../../roles/nixos/base.nix
+    ../../../roles/nixos/pi.nix
     ../../../modules/nixos/gpg-yubikey.nix
   ];
 
@@ -67,8 +67,6 @@
   # only) so USB drives can be mounted when staging the airgapped Pi's files.
   security.sudo.wheelNeedsPassword = false;
 
-  nix.settings.experimental-features = ["nix-command" "flakes"];
-
   environment.systemPackages = with pkgs; [
     git
     gnumake
@@ -95,7 +93,7 @@
       insteadOf = https://github.com/
   '';
 
-  # Kernel comes from the mainline pin in roles/nixos/base.nix. The profile above stays
+  # Kernel comes from the mainline pin in roles/nixos/pi.nix. The profile above stays
   # imported for the bcm2711 deviceTree filter and the pcie-brcmstb /
   # reset-raspberrypi initrd modules this board's PCIe bus and ethernet need.
   boot.loader.grub.enable = false;

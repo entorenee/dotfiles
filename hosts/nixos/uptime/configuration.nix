@@ -7,7 +7,7 @@
     # Stock sd-image only; never nixos-hardware here. See the matching comment
     # in hosts/nixos/airgap/configuration.nix (7 LED flashes, no kernel).
     "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
-    ../../../roles/nixos/base.nix
+    ../../../roles/nixos/pi.nix
   ];
 
   networking.hostName = "uptime";
@@ -117,8 +117,6 @@
       ExecStart = "${pkgs.git}/bin/git clone https://github.com/entorenee/dotfiles.git /home/uptime/dotfiles";
     };
   };
-
-  nix.settings.experimental-features = ["nix-command" "flakes"];
 
   nix.gc = {
     automatic = true;
