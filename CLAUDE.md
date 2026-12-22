@@ -1,6 +1,6 @@
 # Dotfiles
 
-Nix flake for three Macs/desktops and three Raspberry Pis. Three layers: `hosts/` says which
+Nix flake for four Macs/desktops and three Raspberry Pis. Three layers: `hosts/` says which
 machine this is, `roles/` says which class of machine or which job wants a set of modules, and
 `modules/` says how a tool is configured. Architecture (the three-way divergence rule, tiers,
 identity roles, overlays, secrets) lives in `CONVENTIONS.md`; answer structural questions there.
@@ -46,7 +46,7 @@ arrays are defined only in `modules/home/claude/default.nix` for this reason.
 
 A module is not live until exactly one tier role imports it: `roles/home/{minimal,base,cli,gui}.nix`,
 which stack `gui` → `cli` → `base` → `minimal`. Pick the lowest honest tier (table in
-`CONVENTIONS.md`). Reach: the three desktops take `gui`, `hub` takes `cli`, `uptime` takes
+`CONVENTIONS.md`). Reach: the four desktops take `gui`, `hub` takes `cli`, `uptime` takes
 `minimal`. `uptime` is a 512MB Zero 2W with no `~/dotfiles` checkout, so nothing in `minimal` may
 assume memory headroom or a local checkout; `airgap` has no home-manager at all. A module only one
 job wants goes in that identity's role file (`personal-desktop.nix` for GUI-only personal tools),
@@ -73,8 +73,9 @@ with `builtins.fetchGit` pinned to a `rev` in the module that consumes it, as
 
 ## Management commands
 
-`make rebuild` auto-detects the platform and picks the flake attribute from `hostname -s`
-(Darwin and `hester-prynne`; on `hub` use `make hub-switch`).
+`make rebuild` picks the flake attribute from `hostname -s` and dispatches on platform:
+`darwin-rebuild` on Darwin, `nixos-rebuild` where `/etc/NIXOS` exists (`alice-liddell`, `hub`),
+standalone home-manager on other Linux (`hester-prynne`). The Pi Zeros cannot rebuild themselves.
 
 | To                          | Run                                  |
 | --------------------------- | ------------------------------------ |
@@ -110,23 +111,25 @@ every host. `make fmt-check` reads `git ls-files`, so it does not see an untrack
 project use `pnpm exec prettier`, not bare `prettier`. Each formatter config file explains itself
 in a header comment.
 
-## NixOS Pi hosts
+## NixOS hosts
 
-All `aarch64-linux`; each `hosts/nixos/<name>/` holds `default.nix` (the host attrset) and
-`configuration.nix`.
+Each `hosts/nixos/<name>/` holds `default.nix` (the host attrset) and `configuration.nix`.
+`alice-liddell` is an `x86_64-linux` GNOME workstation on `roles/nixos/desktop.nix`; the three
+`aarch64-linux` Pis take `roles/nixos/pi.nix`. Both roles import `roles/nixos/base.nix`.
 
 | Task                        | Command                                       | Run from |
 | --------------------------- | --------------------------------------------- | -------- |
 | Build the airgap Zero image | `make airgap-image`                           | hub      |
 | Build the uptime image      | `make uptime-image`                           | hub      |
 | Deploy to the uptime Zero   | `make uptime-switch` (override `UPTIME_HOST`) | hub      |
-| Rebuild the hub itself      | `make hub-switch`                             | hub      |
+| Rebuild the hub itself      | `make rebuild`                                | hub      |
 
-| Host     | home-manager       | Notes                                             |
-| -------- | ------------------ | ------------------------------------------------- |
-| `hub`    | yes, user `skyler` | `cli` tier; always-on Pi 4, installed in place    |
-| `airgap` | no, permanently    | air-gapped Yubikey appliance                      |
-| `uptime` | yes, user `uptime` | `minimal` tier; 512MB Zero 2W running uptime-kuma |
+| Host            | home-manager       | Notes                                             |
+| --------------- | ------------------ | ------------------------------------------------- |
+| `alice-liddell` | yes, user `skyler` | `gui` tier; Dell Optiplex, LUKS root              |
+| `hub`           | yes, user `skyler` | `cli` tier; always-on Pi 4, installed in place    |
+| `airgap`        | no, permanently    | air-gapped Yubikey appliance                      |
+| `uptime`        | yes, user `uptime` | `minimal` tier; 512MB Zero 2W running uptime-kuma |
 
 - A host without `username` also gets no overlays and no `allowUnfree` (`lib/nixos.nix`); that is
   intended.
