@@ -10,6 +10,9 @@
 
   environment.gnome.excludePackages = with pkgs; [gnome-tour gnome-user-docs];
 
+  # `make rebuild` is how a workstation rebuilds itself.
+  environment.systemPackages = [pkgs.gnumake];
+
   # gpg-agent (modules/home/gnupg) owns SSH_AUTH_SOCK on every home-manager
   # host. gnome-keyring's agent would claim it for the graphical session.
   services.gnome.gcr-ssh-agent.enable = false;
