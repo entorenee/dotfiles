@@ -15,7 +15,6 @@
   yubikey-guide,
   baseOverlays,
   mkHomeManagerArgs,
-  worktrunk,
 }: let
   mkNixosConfig = system: nixosImports: username: homeImports: overlays:
     nixpkgs.lib.nixosSystem {
@@ -50,7 +49,7 @@
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "hm-backup";
             home-manager.users.${username} = {
-              imports = homeImports ++ [worktrunk.homeModules.default agenix.homeManagerModules.age];
+              imports = homeImports ++ [agenix.homeManagerModules.age];
               my.dotfiles.mutable = lib.mkDefault false;
               _module.args = mkHomeManagerArgs system username;
             };

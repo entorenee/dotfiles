@@ -1,6 +1,9 @@
-{...}: {
+{pkgs, ...}: {
+  # home-manager's own module; unstable because worktrunk releases weekly and
+  # stable lags. Both are prebuilt in cache.nixos.org, unlike the upstream flake.
   programs.worktrunk = {
     enable = true;
+    package = pkgs.unstable.worktrunk;
     enableZshIntegration = true;
   };
 

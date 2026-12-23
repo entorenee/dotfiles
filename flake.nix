@@ -43,11 +43,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    worktrunk = {
-      url = "github:max-sixty/worktrunk";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # No `private-assets` input. The private font repo is fetched by its only
     # consumer, modules/home/fonts, so hosts that never import that module
     # never authenticate to GitHub to evaluate. See that file for why.
@@ -72,7 +67,6 @@
     navi-cheatsheets,
     nixos-hardware,
     tmux-powerkit,
-    worktrunk,
     yubikey-guide,
     ...
   }: let
@@ -114,26 +108,26 @@
       ];
 
     mkHomeManagerArgs = import ./lib/home-manager-args.nix {
-      inherit lib navi-cheatsheets tmux-powerkit worktrunk;
+      inherit lib navi-cheatsheets tmux-powerkit;
     };
 
     inherit
       (import ./lib/darwin.nix {
-        inherit agenix darwin home-manager worktrunk baseOverlays mkHomeManagerArgs;
+        inherit agenix darwin home-manager baseOverlays mkHomeManagerArgs;
       })
       mkDarwinHost
       ;
 
     inherit
       (import ./lib/home.nix {
-        inherit agenix nixpkgs home-manager baseOverlays mkHomeManagerArgs worktrunk;
+        inherit agenix nixpkgs home-manager baseOverlays mkHomeManagerArgs;
       })
       mkHomeHost
       ;
 
     inherit
       (import ./lib/nixos.nix {
-        inherit agenix nixpkgs home-manager lib nixos-hardware yubikey-guide baseOverlays mkHomeManagerArgs worktrunk;
+        inherit agenix nixpkgs home-manager lib nixos-hardware yubikey-guide baseOverlays mkHomeManagerArgs;
       })
       mkNixosHost
       ;

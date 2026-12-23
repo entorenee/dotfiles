@@ -4,7 +4,6 @@
   darwin,
   homeManagerArgs,
   username,
-  worktrunk,
   homeImports,
   darwinImports ? [],
   overlays,
@@ -23,7 +22,7 @@ darwin.lib.darwinSystem {
         home-manager.useGlobalPkgs = true;
         home-manager.useUserPackages = true;
         home-manager.users."${username}" = {
-          imports = homeImports ++ [worktrunk.homeModules.default agenix.homeManagerModules.age];
+          imports = homeImports ++ [agenix.homeManagerModules.age];
           _module.args = homeManagerArgs;
         };
         home-manager.backupFileExtension = "hm-backup";

@@ -4,7 +4,6 @@
   home-manager,
   baseOverlays,
   mkHomeManagerArgs,
-  worktrunk,
 }: let
   mkHomeManagerConfig = username: system: homeImports: overlays: let
     pkgs = import nixpkgs {
@@ -15,11 +14,9 @@
   in
     home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
-      extraSpecialArgs = {inherit worktrunk;};
       modules =
         homeImports
         ++ [
-          worktrunk.homeModules.default
           agenix.homeManagerModules.age
           {
             home.username = username;

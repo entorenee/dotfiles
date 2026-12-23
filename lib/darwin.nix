@@ -5,13 +5,12 @@
   agenix,
   darwin,
   home-manager,
-  worktrunk,
   baseOverlays,
   mkHomeManagerArgs,
 }: let
   mkDarwinConfig = username: system: homeImports: darwinImports: overlays:
     import ../system/darwin.nix {
-      inherit agenix darwin home-manager username worktrunk homeImports darwinImports;
+      inherit agenix darwin home-manager username homeImports darwinImports;
       overlays = baseOverlays ++ overlays;
       homeManagerArgs = mkHomeManagerArgs system username;
     }
