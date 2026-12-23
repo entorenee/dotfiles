@@ -11,6 +11,7 @@
     ../../modules/home/gh
     ../../modules/home/gh-dash
     ../../modules/home/lazygit
+    ../../modules/home/lsp-tools
     ../../modules/home/navi
     ../../modules/home/node
     ../../modules/home/rtk

@@ -2,8 +2,8 @@
 -- `+Lazy! <cmd> +qa` exits 0 even when tasks fail, and :TSUpdate returns
 -- before parsers compile, so this waits on each step and sets the exit code.
 --
--- DOT_LAZY_MODE=restore|update; DOT_MASON=1 adds a Mason update.
--- Exit: 0 ok, 1 plugin errors, 2 treesitter, 3 Mason, 4 bad mode.
+-- DOT_LAZY_MODE=restore|update.
+-- Exit: 0 ok, 1 plugin errors, 2 treesitter, 4 bad mode.
 -- Every step runs; the first failure's code wins.
 
 local code = 0
@@ -40,17 +40,6 @@ else
 	end)
 	if not ok or res == false then
 		fail(2, "treesitter parser update failed: " .. tostring(res))
-	end
-
-	if vim.env.DOT_MASON == "1" then
-		local failed = {}
-		require("mason-registry"):on("package:install:failed", function(pkg)
-			table.insert(failed, pkg and pkg.name or "?")
-		end)
-		vim.cmd("MasonToolsUpdateSync")
-		if #failed > 0 then
-			fail(3, "Mason packages failed: " .. table.concat(failed, ", "))
-		end
 	end
 end
 

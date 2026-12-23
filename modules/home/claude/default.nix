@@ -588,8 +588,8 @@ in {
   # it may be read after the cert store is chosen.
   home.sessionVariables.CLAUDE_CODE_CERT_STORE = "bundled";
 
-  # typescript-lsp in enabledPlugins spawns this from PATH. Mason's copy does
-  # not count: it lives in ~/.local/share/nvim/mason/bin, which is nvim-only.
+  # typescript-lsp in enabledPlugins spawns this from PATH. modules/home/lsp-tools
+  # installs it too, for nvim; this copy keeps the plugin working on its own.
   home.packages = [pkgs.typescript-language-server];
 
   programs.zsh.shellAliases = {

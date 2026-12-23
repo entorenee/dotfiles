@@ -1,74 +1,5 @@
--- LSP configuration with Mason
+-- LSP configuration. Servers are on PATH from Nix (modules/home/lsp-tools).
 return {
-	-- Mason for installing LSP servers
-	{
-		"williamboman/mason.nvim",
-		lazy = false,
-		priority = 1000,
-		config = function()
-			require("mason").setup({
-				ui = {
-					icons = {
-						package_installed = "✓",
-						package_pending = "➜",
-						package_uninstalled = "✗",
-					},
-				},
-			})
-		end,
-	},
-
-	-- Auto-install Mason tools (formatters, linters)
-	{
-		"WhoIsSethDaniel/mason-tool-installer.nvim",
-		lazy = false,
-		priority = 950,
-		dependencies = { "williamboman/mason.nvim" },
-		config = function()
-			require("mason-tool-installer").setup({
-				-- Only what Nix does not already provide. The six formatters
-				-- conform.nvim names come from modules/home/formatters and
-				-- modules/home/yamlfmt, on PATH via roles/home/base.nix.
-				-- actionlint stays: editor.lua reaches it through a
-				-- workflow-path branch that bypasses linters_by_ft, so nvim
-				-- needs it in every checkout, not just this repo's devShell.
-				ensure_installed = {
-					"eslint_d", -- ESLint daemon for fast linting
-					"checkmake", -- Makefile linter
-					"actionlint", -- GitHub Actions linter
-					"htmlhint", -- HTML linter
-					"jsonlint", -- JSON linter
-					"sqlfluff", -- SQL formatter and linter
-				},
-				auto_update = false,
-				run_on_start = true,
-			})
-		end,
-	},
-
-	-- Mason LSP config bridge
-	{
-		"williamboman/mason-lspconfig.nvim",
-		lazy = false,
-		priority = 900,
-		dependencies = { "williamboman/mason.nvim" },
-		config = function()
-			local mason_lspconfig = require("mason-lspconfig")
-			mason_lspconfig.setup({
-				-- Automatically install these LSP servers
-				ensure_installed = {
-					"ts_ls", -- TypeScript/JavaScript
-					"tailwindcss", -- Tailwind CSS
-					"html", -- HTML
-					"cssls", -- CSS
-					"jsonls", -- JSON
-					"lua_ls", -- Lua
-					"nil_ls", -- Nix
-				},
-			})
-		end,
-	},
-
 	-- LSP Configuration
 	{
 		"neovim/nvim-lspconfig",
@@ -76,7 +7,6 @@ return {
 		priority = 800,
 		dependencies = {
 			"hrsh7th/cmp-nvim-lsp",
-			"williamboman/mason-lspconfig.nvim",
 		},
 		config = function()
 			vim.lsp.config("typos_lsp", {
@@ -87,8 +17,6 @@ return {
 				},
 				root_markers = { ".git" },
 			})
-			-- typos-lsp comes from Nix (modules/home/typos), not Mason, so
-			-- mason-lspconfig's automatic_enable never starts it.
 			vim.lsp.enable("typos_lsp")
 
 			local capabilities = require("cmp_nvim_lsp").default_capabilities()
@@ -201,6 +129,9 @@ return {
 				on_attach = on_attach,
 				capabilities = capabilities,
 			})
+
+			-- Every server comes from Nix, so nothing enables them automatically.
+			vim.lsp.enable({ "ts_ls", "tailwindcss", "html", "cssls", "jsonls", "lua_ls", "nil_ls" })
 		end,
 	},
 }

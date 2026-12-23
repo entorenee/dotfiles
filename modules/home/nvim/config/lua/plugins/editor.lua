@@ -1,6 +1,6 @@
 -- Editor enhancement plugins
 return {
-	-- Formatting with Mason tools
+	-- Formatting; binaries from Nix (modules/home/formatters, yamlfmt)
 	{
 		"stevearc/conform.nvim",
 		event = { "BufWritePre" },
@@ -34,7 +34,7 @@ return {
 		end,
 	},
 
-	-- Linting with Mason tools
+	-- Linting; binaries from Nix (modules/home/lsp-tools)
 	{
 		"mfussenegger/nvim-lint",
 		event = { "BufReadPre", "BufNewFile" },
@@ -48,7 +48,6 @@ return {
 				javascriptreact = { "eslint_d" },
 				make = { "checkmake" },
 				html = { "htmlhint" },
-				json = { "jsonlint" },
 				sql = { "sqlfluff" },
 			}
 
@@ -56,8 +55,8 @@ return {
 			vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
 				group = lint_augroup,
 				callback = function()
-					-- Workflow files bypass linters_by_ft, so actionlint must stay on
-					-- Mason's ensure_installed even though no yaml entry names it.
+					-- Workflow files bypass linters_by_ft, so actionlint must stay in
+					-- modules/home/lsp-tools even though no yaml entry names it.
 					local file_path = vim.api.nvim_buf_get_name(0)
 					if string.match(file_path, "%.github/workflows/.*%.ya?ml$") then
 						lint.try_lint("actionlint")
