@@ -314,7 +314,7 @@ in {
           "Bash(bd dep*)"
           "Bash(bd version*)"
           # feature-plan's kickoff molecule. `bd mol burn` deletes issues, so it
-          # prompts like `bd delete`; bd-gate-guard.sh covers resolving gates.
+          # prompts like `bd delete`; bd-gate-guard.sh covers resolving human gates.
           "Bash(bd mol pour*)"
           "Bash(bd mol current*)"
           "Bash(bd gate create*)"

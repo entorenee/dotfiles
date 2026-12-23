@@ -31,7 +31,7 @@ Everything else this skill needs is already loaded, so it is not restated here:
 | One commit per phase, and why (the Yubikey touch) | `CLAUDE.md` § Plan Execution                                                           |
 | Build/test/lint command discovery                 | `CLAUDE.md` § Project Command Discovery                                                |
 | Never staging or committing                       | `CLAUDE.md` § Git                                                                      |
-| Gate enforcement                                  | `hooks/bd-gate-guard.sh` denies Claude closing, claiming or resolving a gate           |
+| Gate enforcement                                  | `hooks/bd-gate-guard.sh` denies Claude closing, claiming or resolving a human gate     |
 | Executing the phases once created                 | `superpowers:executing-plans`, or `superpowers:subagent-driven-development` in-session |
 
 ## When to Use
