@@ -21,6 +21,7 @@ let
   hesterUser = "age147etejh9d4ymfs26pfasz2j2f454fn2u8whmzuygwg47938mxfnqhpg8ke";
   fwUser = "age12qnppa5s2gdut38lakharaq3vufpr57j3y0ud567c58wwnva952qtld9m4";
   lyraUser = "age1s54j9zy0ps97vhzxtu5m5rl9w5gxrwjlfeayx7wk2qs0hg3fa3wsawl994";
+  aliceUser = "age19cdkxaadfnahpg0enct9mnmtyp7d435awzd0ps63r5s792t40fdq4ynsjw";
 in {
   "friction-deploy-hub.age".publicKeys = [breakGlass hubHost];
   "dotfiles-deploy-hub.age".publicKeys = [breakGlass hubHost];
@@ -39,5 +40,5 @@ in {
   "discogs-token.age".publicKeys = [breakGlass hesterUser];
 
   # Access Home Server MPD instance
-  "mpd-password.age".publicKeys = [breakGlass fwUser hesterUser];
+  "mpd-password.age".publicKeys = [breakGlass fwUser hesterUser aliceUser];
 }

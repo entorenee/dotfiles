@@ -7,6 +7,8 @@
     ../../../roles/home/personal.nix
     ../../../roles/home/personal-desktop.nix
     ../../../modules/home/mise
+    ../../../modules/home/rmpc
+    ../../../modules/home/rmpc/nas.nix
     ./home.nix
   ];
   # modules/home/linux-gui-pkgs.nix installs protonmail-desktop on every Linux
