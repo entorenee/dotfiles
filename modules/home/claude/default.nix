@@ -151,6 +151,17 @@ in {
             }
           ];
         }
+        # Closes expired bd timer gates; bd has no watcher of its own. Same 3 s
+        # internal bound and 5 s cap as beads-prime.sh.
+        {
+          hooks = [
+            {
+              type = "command";
+              command = "~/.claude/hooks/bd-timer-gates.sh";
+              timeout = 5;
+            }
+          ];
+        }
       ];
       enabledPlugins = {
         "typescript-lsp@claude-plugins-official" = true;
