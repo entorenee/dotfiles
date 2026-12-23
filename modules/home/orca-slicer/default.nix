@@ -31,7 +31,7 @@
     '';
   };
 in {
-  home.packages = lib.mkIf pkgs.stdenv.isLinux [orca-slicer-wrapped];
+  home.packages = lib.mkIf pkgs.stdenv.hostPlatform.isLinux [orca-slicer-wrapped];
 
   xdg.configFile."OrcaSlicer/user".source =
     config.lib.dotfiles.link ./config;

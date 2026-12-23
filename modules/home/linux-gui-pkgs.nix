@@ -4,9 +4,9 @@
   ...
 }: {
   # Linux-desktop-only packages. The importing role is the GUI gate, so no
-  # `config.my.gui` check is needed — but `pkgs.stdenv.isLinux` is still
+  # `config.my.gui` check is needed — but `pkgs.stdenv.hostPlatform.isLinux` is still
   # required, because that role also reaches the Macs.
-  home.packages = lib.optionals pkgs.stdenv.isLinux (with pkgs; [
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux (with pkgs; [
     arduino-ide
     caffeine-ng
     calibre
@@ -29,7 +29,7 @@
 
   # proton-mail.png is actually SVG content; placing it in hicolor/scalable lets
   # GNOME find it reliably (pixmaps/ is not consistently searched from Nix profiles).
-  xdg.dataFile."icons/hicolor/scalable/apps/proton-mail.svg" = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.dataFile."icons/hicolor/scalable/apps/proton-mail.svg" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     source = "${pkgs.protonmail-desktop}/share/pixmaps/proton-mail.png";
   };
 }

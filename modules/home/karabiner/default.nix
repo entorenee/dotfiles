@@ -4,6 +4,6 @@
   pkgs,
   ...
 }:
-lib.mkIf pkgs.stdenv.isDarwin {
+lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   xdg.configFile."karabiner".source = config.lib.dotfiles.link ./config;
 }

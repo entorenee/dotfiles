@@ -63,7 +63,7 @@ in {
   # Runs after every beets-refresh, which refreshes the listen cache and pulls
   # MPD ratings into beets. Wants, not OnSuccess: a NAS outage fails
   # beets-refresh at the ratings step, and plays should still update.
-  systemd.user.services = lib.mkIf pkgs.stdenv.isLinux {
+  systemd.user.services = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     vault-plays = {
       Unit = {
         Description = "Fill vault plays and ratings from ListenBrainz and beets";

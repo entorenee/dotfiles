@@ -4,7 +4,7 @@
   ...
 }: let
   pinentryPackage =
-    if pkgs.stdenv.isDarwin
+    if pkgs.stdenv.hostPlatform.isDarwin
     then pkgs.pinentry_mac
     else if config.my.gui
     then pkgs.pinentry-gnome3

@@ -13,7 +13,7 @@
   # no fallback, so without it :TSUpdate and the install list in
   # config/lua/plugins/ui.lua fail. The CLI in turn needs a C compiler: macOS
   # has the Xcode command-line tools, but NixOS ships none, so Linux takes gcc.
-  home.packages = [pkgs.tree-sitter] ++ lib.optional pkgs.stdenv.isLinux pkgs.gcc;
+  home.packages = [pkgs.tree-sitter] ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.gcc;
 
   programs.zsh.initContent = ''
     vlist () {

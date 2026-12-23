@@ -13,7 +13,7 @@
     # (EnterprisePoliciesEnabled), which Firefox honors however it was
     # installed. Linux keeps the package so policies.json is baked into the
     # wrapper.
-    package = lib.mkIf pkgs.stdenv.isDarwin null;
+    package = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin null;
 
     policies = {
       DnsOverHttps = {

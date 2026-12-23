@@ -4,7 +4,7 @@
   ...
 }: let
   # Headless-safe Linux CLI/daemon tools only — no display dependency, which is
-  # why the gate is `pkgs.stdenv.isLinux` and not a capability check. GUI-only
+  # why the gate is `pkgs.stdenv.hostPlatform.isLinux` and not a capability check. GUI-only
   # Linux packages belong in linux-gui-pkgs.nix.
   linuxHeadlessPkgs = with pkgs; [
     bubblewrap
@@ -34,8 +34,8 @@ in {
       update-nix-fetchgit
       wget
     ]
-    ++ lib.optionals pkgs.stdenv.isLinux linuxHeadlessPkgs
-    ++ lib.optionals pkgs.stdenv.isDarwin [
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux linuxHeadlessPkgs
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs.terminal-notifier # claude-code Notification hook banner
       pkgs.yubikey-manager
     ];

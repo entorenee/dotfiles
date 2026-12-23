@@ -26,11 +26,11 @@
 
   # Deploy the config to rtk's platform-specific location. macOS resolves to
   # ~/Library/Application Support/rtk/config.toml; Linux follows XDG.
-  home.file = lib.mkIf pkgs.stdenv.isDarwin {
+  home.file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     "Library/Application Support/rtk/config.toml".source = ./config/config.toml;
   };
 
-  xdg.configFile = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.configFile = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     "rtk/config.toml".source = ./config/config.toml;
   };
 }

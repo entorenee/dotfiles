@@ -24,5 +24,5 @@
     # z-lua is a shell directory jumper — it belongs with the shell, not with
     # the dev tooling. macOS gets `z` from Homebrew instead (see the zsh
     # module's profileExtra).
-    ++ lib.optionals pkgs.stdenv.isLinux [pkgs.z-lua];
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [pkgs.z-lua];
 }

@@ -12,7 +12,7 @@
       description = ''
         Whether this machine has a graphical session.
 
-        Set by roles/home/gui.nix. Distinct from `pkgs.stdenv.isLinux`, which
+        Set by roles/home/gui.nix. Distinct from `pkgs.stdenv.hostPlatform.isLinux`, which
         only reads as "has a GUI" while the sole Linux host happens to be a
         desktop; a headless Pi is Linux and has no display.
       '';

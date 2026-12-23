@@ -243,7 +243,7 @@ in {
   # anything out of Recently Added.
   # Linux only, since the one consumer is the NAS MPD, which hester-prynne
   # feeds through the Syncthing playlists folder.
-  systemd.user.services.beets-refresh = lib.mkIf pkgs.stdenv.isLinux {
+  systemd.user.services.beets-refresh = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "Import ListenBrainz plays into beets and rebuild playlists";
       # The token has to be decrypted before the listenbrainz plugin loads.
@@ -267,7 +267,7 @@ in {
     };
   };
 
-  systemd.user.timers.beets-refresh = lib.mkIf pkgs.stdenv.isLinux {
+  systemd.user.timers.beets-refresh = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit.Description = "Daily ListenBrainz import and playlist rebuild";
     Timer = {
       OnCalendar = "daily";

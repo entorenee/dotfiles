@@ -20,7 +20,7 @@
   # autostart into.
 
   # `targets.genericLinux` is deliberately absent: it applies only to non-NixOS
-  # Linux, and `pkgs.stdenv.isLinux` reads true on NixOS too, so gating on it
+  # Linux, and `pkgs.stdenv.hostPlatform.isLinux` reads true on NixOS too, so gating on it
   # here would put Debian/Ubuntu paths on a NixOS host's PATH. Set in
   # lib/home.nix instead, where the distinction is structural.
 }

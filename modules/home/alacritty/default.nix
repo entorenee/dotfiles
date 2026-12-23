@@ -3,7 +3,7 @@
   pkgs,
   ...
 }:
-lib.mkIf pkgs.stdenv.isLinux {
+lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   programs.alacritty = {
     enable = true;
     # Run under XWayland so ueberzugpp's X11 output can find the window; its

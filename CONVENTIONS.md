@@ -27,7 +27,7 @@ one settles the mechanism for you:
 
 | Kind               | Question                                              | Mechanism                                                                                                                         |
 | ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Platform truth** | Is this a fact about the OS/architecture itself?      | `pkgs.stdenv.isDarwin` / `isLinux`, inline                                                                                        |
+| **Platform truth** | Is this a fact about the OS/architecture itself?      | `pkgs.stdenv.hostPlatform.isDarwin` / `isLinux`, inline                                                                           |
 | **Capability**     | Does a _class_ of machine have or lack some property? | a `my.*` option in `modules/options.nix`                                                                                          |
 | **Identity**       | Does only _this job/host_ want this at all?           | an import — an identity role file (`roles/home/personal*.nix`, `roles/darwin/personal.nix`), `hosts/<host>/`, or a tier role file |
 
@@ -37,7 +37,7 @@ because Homebrew owns it there — all correct as written. These are facts, not
 decisions; leave them alone.
 
 **Capability and identity are the two that get mixed up, and mixing them up is
-the recurring bug here.** `pkgs.stdenv.isLinux` does not mean "has a GUI" — it
+the recurring bug here.** `pkgs.stdenv.hostPlatform.isLinux` does not mean "has a GUI" — it
 only reads that way while every Linux host happens to be a desktop. Add a
 headless Pi and anything gated on `isLinux` leaks onto it. The answer is never
 more `isLinux` special-casing:
@@ -225,7 +225,7 @@ the drift is the lesson, not because either file still reads that way.
 `modules/home/pkgs.nix`'s `linuxPkgs` list predated `my.gui` and was never
 revisited once that option existed; it has since been split into
 `modules/home/{minimal,cli,linux-gui}-pkgs.nix`, where the importing role is the
-GUI gate and only `pkgs.stdenv.isLinux` is checked in the module. And
+GUI gate and only `pkgs.stdenv.hostPlatform.isLinux` is checked in the module. And
 `roles/home/base.nix`'s autostart-suppression block predated `hosts/home/`
 having a real per-host file and carried a TODO saying so for several steps; it
 now lives at `hosts/home/hester-prynne/autostart-suppression.nix`. Neither was

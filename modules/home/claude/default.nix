@@ -606,7 +606,7 @@ in {
   # Two gates of different kinds: `my.gui` because a notifier needs somewhere to
   # notify (this module reaches headless `hub` via roles/home/cli.nix), and the
   # platform because launchd and systemd are not interchangeable.
-  launchd.agents.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.isDarwin) {
+  launchd.agents.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.hostPlatform.isDarwin) {
     enable = true;
     config = {
       ProgramArguments = [
@@ -633,7 +633,7 @@ in {
 
   # No home-manager service abstracts "run a script on a schedule", so both
   # halves are hand-written and have to be changed together.
-  systemd.user.services.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.isLinux) {
+  systemd.user.services.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.hostPlatform.isLinux) {
     Unit.Description = "Notify when the Claude skill sweep is overdue";
     Service = {
       Type = "oneshot";
@@ -653,11 +653,11 @@ in {
   # nothing at all if that directory is missing. Declaring the log itself would
   # be worse than useless: home-manager deploys a read-only store symlink, which
   # launchd cannot write to.
-  xdg.stateFile."claude/.keep" = lib.mkIf (config.my.gui && pkgs.stdenv.isDarwin) {
+  xdg.stateFile."claude/.keep" = lib.mkIf (config.my.gui && pkgs.stdenv.hostPlatform.isDarwin) {
     text = "";
   };
 
-  systemd.user.timers.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.isLinux) {
+  systemd.user.timers.claude-sweep-due = lib.mkIf (config.my.gui && pkgs.stdenv.hostPlatform.isLinux) {
     Unit.Description = "Weekly check for an overdue Claude skill sweep";
     Timer = {
       OnCalendar = "Mon 09:00";

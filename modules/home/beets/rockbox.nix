@@ -33,5 +33,5 @@
     text = builtins.readFile ./scripts/rockbox-sync.sh;
   };
 in {
-  home.packages = lib.mkIf pkgs.stdenv.isLinux [rockboxScrobble rockboxSync];
+  home.packages = lib.mkIf pkgs.stdenv.hostPlatform.isLinux [rockboxScrobble rockboxSync];
 }

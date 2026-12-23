@@ -4,11 +4,11 @@
   ...
 }: let
   albumArtMethod =
-    if pkgs.stdenv.isDarwin
+    if pkgs.stdenv.hostPlatform.isDarwin
     then "Kitty"
     else "UeberzugX11";
 in {
-  home.packages = lib.optionals pkgs.stdenv.isLinux [pkgs.ueberzugpp];
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [pkgs.ueberzugpp];
 
   programs.rmpc = {
     enable = true;

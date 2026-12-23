@@ -15,5 +15,5 @@
       go
       hugo
     ]
-    ++ lib.optionals stdenv.isLinux [euphonica];
+    ++ lib.optionals stdenv.hostPlatform.isLinux [euphonica];
 }

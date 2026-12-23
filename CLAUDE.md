@@ -20,7 +20,7 @@ identity roles, overlays, secrets) lives in `CONVENTIONS.md`; answer structural 
 
 | Kind                        | Mechanism                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Platform truth              | `pkgs.stdenv.isDarwin` / `isLinux`                                                                           |
+| Platform truth              | `pkgs.stdenv.hostPlatform.isDarwin` / `isLinux`                                                              |
 | Capability                  | a `my.*` option in `modules/options.nix` — `config.my.gui`, never `isLinux`, for "has a GUI"                 |
 | Identity (work vs personal) | an import: `roles/home/personal*.nix`, `roles/darwin/personal.nix`, or files under `hosts/darwin/fw-skyler/` |
 

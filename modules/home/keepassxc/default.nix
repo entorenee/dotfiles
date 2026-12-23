@@ -7,9 +7,9 @@
     enable = true;
 
     # Darwin provides package via Homebrew
-    package = lib.mkIf pkgs.stdenv.isDarwin null;
+    package = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin null;
 
-    autostart = !pkgs.stdenv.isDarwin;
+    autostart = !pkgs.stdenv.hostPlatform.isDarwin;
     settings = {
       General = {
         AutoSaveAfterEveryChange = false;
