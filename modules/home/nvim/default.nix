@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
@@ -10,8 +11,9 @@
 
   # nvim-treesitter's `main` branch compiles every parser with this CLI and has
   # no fallback, so without it :TSUpdate and the install list in
-  # config/lua/plugins/ui.lua fail.
-  home.packages = [pkgs.tree-sitter];
+  # config/lua/plugins/ui.lua fail. The CLI in turn needs a C compiler: macOS
+  # has the Xcode command-line tools, but NixOS ships none, so Linux takes gcc.
+  home.packages = [pkgs.tree-sitter] ++ lib.optional pkgs.stdenv.isLinux pkgs.gcc;
 
   programs.zsh.initContent = ''
     vlist () {
