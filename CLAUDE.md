@@ -12,9 +12,12 @@ identity roles, overlays, secrets) lives in `CONVENTIONS.md`; answer structural 
 - Never suggest Homebrew for CLI tools; macOS GUI apps (casks) are the exception.
 - **Eval does not verify a built script.** An edit that adds or changes one
   (`writeShellApplication`, `writeShellScriptBin`, anything with a build-time check such as
-  shellcheck) needs that derivation built alone: hand it over as
-  `! nix build <flake>#…<script> --no-link`, and never retry it with the sandbox disabled.
-  `nix build` stays out of `sandbox.excludedCommands` on purpose, so builds are the user's to run.
+  shellcheck) needs a build. First run `shellcheck -s bash <file>` on any script kept in its own
+  file (`modules/home/*/scripts/*.sh`); it works in the sandbox, so the build confirms a clean
+  script instead of discovering the failure. Then hand over `! make rebuild`, which builds the
+  same derivations for the host it runs on; never name a flake attribute, and never retry with
+  the sandbox disabled. `nix build` stays out of `sandbox.excludedCommands` on purpose, so builds
+  are the user's to run.
 - **Never gate on a profile string; there isn't one.** A module states the mechanism
   unconditionally; an identity role file states who wants it.
 
