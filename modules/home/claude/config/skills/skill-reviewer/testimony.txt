@@ -41,3 +41,11 @@ regression-analysis 2026-08-17 run-at-least-once-leaving-no-record-in-any-machin
 error-triage 2026-08-12 run-composed-inside-regression-or-analytics-review
 evidence-consolidation 2026-08-12 run-composed-inside-regression-or-analytics-review
 skill-reviewer 2026-08-12 run-inline-against-pre-pr-autonomous-and-investigate
+analytics-friction-analysis 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+backlog-review 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+build-doctor 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+code-hygiene 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+dependency-upgrades 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+evidence-analysis-core 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+friction-briefing 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+friction-capture 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
