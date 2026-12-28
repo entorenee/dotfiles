@@ -19,7 +19,9 @@
     obsidian
     pinentry-gnome3
     protonmail-desktop
-    unstable.proton-vpn
+    # nixpkgs pname "proton-vpn" doesn't match the project's metadata name,
+    # so the new pythonMetadataCheckPhase fails. Drop once fixed upstream.
+    (unstable.proton-vpn.overridePythonAttrs {dontCheckPythonMetadata = true;})
     rpi-imager
     signal-desktop
     slack
