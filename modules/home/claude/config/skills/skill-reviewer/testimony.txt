@@ -19,7 +19,12 @@
 # too, if the session predates the archive or the workflow was followed without
 # the Skill tool. Treat every machine count as a floor, and ask.
 #
-# Format: <unit> <YYYY-MM-DD> <what was reported>
+# Format: <unit> <YYYY-MM-DD> <what-was-reported> [<host>]
+# <host> is `hostname -s` of the one machine the claim is about; no host means it
+# holds everywhere. This file syncs to every machine, so name the host unless the
+# user answered for all of them. inventory.sh ignores lines for other hosts. The
+# columns split on whitespace, so the report is one hyphenated token.
+#
 # Add a line only for a claim the user made directly. Never for an inference.
 #
 # A note beginning `unadopted` is the inverse claim: the user confirmed the unit
@@ -33,19 +38,19 @@
 # session outranks testimony, so such a unit reports `used` — but the VIA column
 # keeps quoting the note, so the file still says "unadopted" about something the
 # run count refutes. **Replace the line rather than appending beside it**, dated
-# to the day the user confirmed the change, and keep one line per unit: the awk
-# in inventory.sh keys on the unit name, so a second line for the same unit
-# silently wins on file order rather than on recency.
+# to the day the user confirmed the change, and keep one line per unit per host:
+# a second line for the same pair silently wins on file order rather than on
+# recency. A line for this host beats one with no host.
 
 regression-analysis 2026-08-17 run-at-least-once-leaving-no-record-in-any-machine-arm
 error-triage 2026-08-12 run-composed-inside-regression-or-analytics-review
 evidence-consolidation 2026-08-12 run-composed-inside-regression-or-analytics-review
 skill-reviewer 2026-08-12 run-inline-against-pre-pr-autonomous-and-investigate
-analytics-friction-analysis 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-backlog-review 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-build-doctor 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-code-hygiene 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-dependency-upgrades 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-evidence-analysis-core 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-friction-briefing 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
-friction-capture 2026-12-27 unadopted-on-hester-prynne-other-hosts-not-asked
+analytics-friction-analysis 2026-12-27 unadopted hester-prynne
+backlog-review 2026-12-27 unadopted hester-prynne
+build-doctor 2026-12-27 unadopted hester-prynne
+code-hygiene 2026-12-27 unadopted hester-prynne
+dependency-upgrades 2026-12-27 unadopted hester-prynne
+evidence-analysis-core 2026-12-27 unadopted hester-prynne
+friction-briefing 2026-12-27 unadopted hester-prynne
+friction-capture 2026-12-27 unadopted hester-prynne

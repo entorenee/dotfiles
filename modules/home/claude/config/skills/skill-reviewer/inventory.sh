@@ -203,6 +203,20 @@ corpus_scan() { # $1 = archive root, $2 = unreadable list, $3 = truncated list
     "$(wc -l <"$unreadable" | tr -d ' ')" "$(wc -l <"$truncated" | tr -d ' ')"
 }
 
+# Testimony arm: the lines of testimony.txt that apply to one host.
+#
+# The file syncs everywhere, so a line naming another host is dropped here and
+# the unit keeps its machine-derived verdict. A line for this host beats an
+# unscoped one wherever it sits in the file; between equals the later line wins.
+testimony_select() { # $1 = host, stdin = testimony.txt; echoes unit<TAB>date<TAB>note
+  awk -v host="$1" '
+    /^#/ || NF == 0 { next }
+    $4 != "" && $4 != host { next }
+    $4 == "" && ($1 in scoped) { next }
+    { if ($4 != "") scoped[$1] = 1; said[$1] = $2 "\t" $3 }
+    END { for (u in said) printf "%s\t%s\n", u, said[u] }'
+}
+
 if [ "$MODE" = selftest ]; then
   T="$WORK/selftest"
   rm -rf "$T"
@@ -377,6 +391,33 @@ if [ "$MODE" = selftest ]; then
     fail=$((fail + 1))
     printf '  FAIL  damaged transcripts are named, not just counted — got "%s"\n' "$got"
   fi
+
+  # Testimony arm.
+  hcheck() { # $1 = label, $2 = expected "unit=date/note,…" or EMPTY, $3 = host, $4 = lines
+    local got
+    got=$(printf '%b' "$4" | testimony_select "$3" | sort |
+      awk -F'\t' '{printf "%s=%s/%s,", $1, $2, $3}')
+    [ -z "$got" ] && got="EMPTY"
+    if [ "$got" = "$2" ]; then
+      pass=$((pass + 1))
+      printf '  ok    %s\n' "$1"
+    else
+      fail=$((fail + 1))
+      printf '  FAIL  %s — expected "%s", got "%s"\n' "$1" "$2" "$got"
+    fi
+  }
+
+  hcheck "testimony for another host is ignored" "EMPTY" host-a \
+    '# comment\n\nu 2026-01-01 unadopted host-b\n'
+  hcheck "testimony for this host applies" "u=2026-01-01/unadopted," host-a \
+    'u 2026-01-01 unadopted host-a\n'
+  hcheck "testimony with no host applies everywhere" "u=2026-01-01/ran-once," host-a \
+    'u 2026-01-01 ran-once\n'
+  two='u 2026-01-01 unadopted host-a\nu 2026-01-02 ran-once host-b\n'
+  hcheck "two hosts answer differently: first host" "u=2026-01-01/unadopted," host-a "$two"
+  hcheck "two hosts answer differently: second host" "u=2026-01-02/ran-once," host-b "$two"
+  hcheck "a line for this host beats a later unscoped one" "u=2026-01-01/unadopted," host-a \
+    'u 2026-01-01 unadopted host-a\nu 2026-01-02 ran-once\n'
 
   printf '\n%d passed, %d failed\n' "$pass" "$fail"
   [ "$fail" -eq 0 ] || exit 1
@@ -655,6 +696,8 @@ grep -v '|' "$WORK/artifact-owned.tsv" | grep -v '^?' |
                 END { for (k in n) print k "\t" n[k] "\t" (r[k]+0) }' \
     >"$WORK/artifact-tally.tsv"
 
+testimony_select "$(hostname -s)" <"$TESTIMONY" >"$WORK/testimony.tsv"
+
 # --------------------------------------------------------------------------
 # Canonical rows. Both output modes format this and nothing else.
 # unit inv sess sub art_runs art_files last_run changed changed_subject
@@ -672,8 +715,7 @@ awk -F'\t' '
   FILENAME==rev    { rvd[$1]=$2; next }
   FILENAME==revgit { rgd[$1]=$2; rgh[$1]=$3; rgn[$1]=$4; next }
   FILENAME==comp   { split($0, e, " "); parent[e[1]] = parent[e[1]] " " e[2]; next }
-  FILENAME==testim { if ($0 ~ /^#/ || $0 == "") next;
-                     split($0, t, " "); said[t[1]]=t[2]; note[t[1]]=t[3]; next }
+  FILENAME==testim { said[$1]=$2; note[$1]=$3; next }
   {
     unit = $1;
     # Transitive: a caller counts if it has direct runs, or if something that
@@ -741,10 +783,10 @@ awk -F'\t' '
            (rgn[unit]=="" ? "-" : rgn[unit]);
   }
 ' dtally="$WORK/direct-tally.tsv" atally="$WORK/artifact-tally.tsv" \
-  chg="$WORK/changed.tsv" comp="$WORK/composition.txt" testim="$TESTIMONY" \
+  chg="$WORK/changed.tsv" comp="$WORK/composition.txt" testim="$WORK/testimony.tsv" \
   rev="$WORK/reviewed.tsv" revgit="$WORK/reviewed-git.tsv" \
   "$WORK/direct-tally.tsv" "$WORK/artifact-tally.tsv" "$WORK/changed.tsv" \
-  "$WORK/composition.txt" "$TESTIMONY" "$WORK/reviewed.tsv" "$WORK/reviewed-git.tsv" \
+  "$WORK/composition.txt" "$WORK/testimony.tsv" "$WORK/reviewed.tsv" "$WORK/reviewed-git.tsv" \
   "$WORK/units.txt" |
   sort -k3,3nr -k5,5nr -k1,1 >"$WORK/rows.tsv"
 
