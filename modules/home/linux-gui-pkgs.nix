@@ -8,6 +8,7 @@
   # required, because that role also reaches the Macs.
   home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux (with pkgs; [
     arduino-ide
+    audacity
     caffeine-ng
     calibre
     unstable.freefilesync
