@@ -169,6 +169,7 @@ commands) from the Nix store. **Every edit under `config/`, hook scripts include
 - **MCP servers** declared in Nix land in the plugin's `.mcp.json`, not `~/.claude.json`, with tool
   prefix `mcp__plugin_claude-code-home-manager_<name>__`. A confidential OAuth client (Asana)
   cannot be Nix-declared; the comments in `hosts/darwin/fw-skyler/claude.nix` cover the cases.
+  Vercel is on demand: uncomment its import in that file, rebuild, then re-comment it.
 - **`Read(**/x)` rules are project-relative**, not filesystem-wide; `//path` is absolute.
 - Sandbox filesystem grants come only from `modules/home/agents/boundary.nix` and
   `my.agents.workspaces`; never add `sandbox.filesystem.*` in an identity file.

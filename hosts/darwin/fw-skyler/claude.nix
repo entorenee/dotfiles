@@ -1,4 +1,9 @@
 {config, ...}: {
+  imports = [
+    # On demand: uncomment and `make rebuild` to load it, then re-comment.
+    # ../../../modules/home/claude/mcp/vercel.nix
+  ];
+
   # Conflicts with project tooling
   my.claude.excluded = [
     "investigate"
@@ -38,33 +43,6 @@
         # delete_/save_/update_/log_ and are not matched)
         "mcp__asana__get_*"
         "mcp__asana__search_*"
-        # vercel read-only (list_/search_/check_/web_fetch_ prefixes;
-        # add_/change_/deploy_/edit_/reply_ are mutating and not matched)
-        #
-        # `get_*` is deliberately NOT a single glob. get_access_to_vercel_url
-        # reads like a getter but returns a bypass for a protected deployment,
-        # so it is left off the allowlist to be considered per call — same
-        # treatment as copy_file and posthog's exec below. The families below
-        # are globs rather than 12 exact names so a new get_deployment_* or
-        # get_runtime_* tool is covered without another edit.
-        "mcp__plugin_claude-code-home-manager_vercel__get_agent_run*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_deployment*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_domain_*"
-        # get_project is enumerated rather than globbed: get_project_env returns
-        # environment variable values and get_project_token returns an access
-        # token, both of which a get_project* glob would allow. Re-globbing this
-        # family silently re-admits them.
-        "mcp__plugin_claude-code-home-manager_vercel__get_project"
-        "mcp__plugin_claude-code-home-manager_vercel__get_project_check"
-        "mcp__plugin_claude-code-home-manager_vercel__get_project_trace"
-        "mcp__plugin_claude-code-home-manager_vercel__get_purchase_*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_runtime_*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_toolbar_*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_webhook*"
-        "mcp__plugin_claude-code-home-manager_vercel__list_*"
-        "mcp__plugin_claude-code-home-manager_vercel__search_*"
-        "mcp__plugin_claude-code-home-manager_vercel__get_check*"
-        "mcp__plugin_claude-code-home-manager_vercel__web_fetch_*"
         # granola exposes only read tools; there is no mutating sibling to exclude.
         "mcp__plugin_claude-code-home-manager_granola__get_*"
         "mcp__plugin_claude-code-home-manager_granola__list_*"
@@ -141,10 +119,6 @@
       posthog = {
         type = "http";
         url = "https://mcp.posthog.com/mcp";
-      };
-      vercel = {
-        type = "http";
-        url = "https://mcp.vercel.com";
       };
     };
   };
