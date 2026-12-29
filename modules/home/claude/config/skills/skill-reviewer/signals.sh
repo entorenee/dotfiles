@@ -289,39 +289,47 @@ hooks)
   # documented but silently inert.
   #
   # WHAT AN ABSENT ROW MEANS. A hook appears here only for calls where it
-  # WROTE TO STDOUT. A hook that passes silently produces no attachment at
-  # all, so exec-form-guard and pnpm-guard are invisible on the calls they
-  # allow; their interventions are denials and belong to --denials instead.
+  # WROTE TO STDOUT, blocked, or failed. One that passes silently produces no
+  # attachment at all, so exec-form-guard and pnpm-guard are invisible on the
+  # calls they allow; their interventions are denials and belong to --denials instead.
   # For a warn-only guard the two coincide: an attachment IS a firing. Read a
   # missing row as "never produced output", never as "never ran".
   #
-  # Fields come from `attachment` on a `hook_success` row — command, exitCode,
-  # durationMs, and the entry timestamp. All four are present on every such
-  # row in the archive, so none of this is inferred from message text.
+  # `hook_non_blocking_error`: the hook itself failed and its call went through.
+  # `hook_blocking_error`: a Stop hook blocked; the row has no durationMs.
   find "$TRANSCRIPTS" -name '*.jsonl' -print0 2>/dev/null |
     xargs -0 cat 2>/dev/null |
     jq -rs '
           def med: sort | if length == 0 then 0 else .[(length / 2 | floor)] end;
-          [.[] | select(.type=="attachment" and .attachment.type=="hook_success"
-                        and (.attachment.command // "") != "")]
-          | group_by(.attachment.command)
-          | map({cmd: (.[0].attachment.command | sub("^.*/"; "")),
-                 fired: length,
-                 errors: (map(select((.attachment.exitCode // 0) != 0)) | length),
-                 med_ms: (map(.attachment.durationMs // 0) | med),
-                 max_ms: (map(.attachment.durationMs // 0) | max),
-                 last: (map(.timestamp // "") | max | .[0:10])})
-          | sort_by(-.fired)
-          | "HOOK                      FIRED  ERR  MED_MS  MAX_MS  LAST",
-            (.[] | "\(.cmd | .[0:24] | . + (" " * (24 - length)))  \(.fired | tostring | (" " * (5 - length)) + .)  \(.errors | tostring | (" " * (3 - length)) + .)  \(.med_ms | tostring | (" " * (6 - length)) + .)  \(.max_ms | tostring | (" " * (6 - length)) + .)  \(.last)")'
+          def day: map(.ts) | max // "-" | .[0:10];
+          [.[] | select(.type=="attachment") | .timestamp as $ts | .attachment
+           | select(.type | IN("hook_success", "hook_non_blocking_error", "hook_blocking_error"))
+           | {cmd: (.command // .blockingError.command? // ""), ms: .durationMs, ts: ($ts // ""),
+              err: (.type=="hook_non_blocking_error" or (.exitCode // 0) != 0)}
+           | select(.cmd != "")]
+          | group_by(.cmd)
+          | map(map(select(.err)) as $err | map(select(.err | not)) as $ok
+                | (map(.ms | values)) as $ms
+                | {cmd: (.[0].cmd | sub("^.*/"; "")),
+                   fired: ($ok | length),
+                   errors: ($err | length),
+                   med_ms: (if $ms == [] then "-" else ($ms | med) end),
+                   max_ms: ($ms | max // "-"),
+                   last: ($ok | day),
+                   last_err: ($err | day)})
+          | sort_by(-.fired, -.errors)
+          | "HOOK                      FIRED  ERR  MED_MS  MAX_MS  LAST        LAST_ERR",
+            (.[] | "\(.cmd | .[0:24] | . + (" " * (24 - length)))  \(.fired | tostring | (" " * (5 - length)) + .)  \(.errors | tostring | (" " * (3 - length)) + .)  \(.med_ms | tostring | (" " * (6 - length)) + .)  \(.max_ms | tostring | (" " * (6 - length)) + .)  \(.last | . + (" " * (10 - length)))  \(.last_err)")'
   cat <<'EOF'
 
-# FIRED   calls where the hook wrote to stdout. For a warn-only guard that is
-#         its firing count; for a deny-guard see --denials instead.
-# ERR     nonzero exits. A guard that errors is failing open, silently.
+# FIRED   calls where the hook wrote to stdout, or a Stop hook blocked. For a
+#         warn-only guard that is its firing count; for a deny-guard see
+#         --denials instead.
+# ERR     calls where the hook failed. A guard that errors is failing open,
+#         silently: fix it, do not remove it. LAST_ERR says if it still does.
 # MED_MS  per-call cost. Every PreToolUse hook on the Bash matcher is paid on
-#         EVERY Bash call, whether or not it fires — so a hook with FIRED=0 and
-#         a real MED_MS is pure overhead and should be removed, not tuned.
+#         EVERY Bash call, whether or not it fires — so a hook with FIRED=0,
+#         ERR=0 and a real MED_MS is pure overhead and should be removed, not tuned.
 # LAST    most recent firing. Compare against the window you are reviewing: a
 #         date that predates it means the hook went quiet, which for a guard
 #         wired to a live rule is a defect, not a success.
