@@ -1,13 +1,9 @@
 # Shared GPG + Yubikey smartcard support for NixOS hosts: pcscd (so gpg-agent
-# can talk to the Yubikey over CCID) plus a curses pinentry, which works on
-# console and over SSH alike.
+# can talk to the Yubikey over CCID) and the tools. No agent here:
+# modules/home/gnupg runs it on home-manager hosts, and a system one would
+# define the same user units. A host without home-manager enables its own.
 {pkgs, ...}: {
   services.pcscd.enable = true;
-
-  programs.gnupg.agent = {
-    enable = true;
-    pinentryPackage = pkgs.pinentry-curses;
-  };
 
   environment.systemPackages = with pkgs; [
     gnupg

@@ -55,6 +55,12 @@ in {
     hashedPassword = "$y$j9T$XiFnrrsKYy0ea0nf/iafR1$a4koktWLZR18TfOVCvkUGmQkoSRrqBM17XR8DyI97jA";
   };
 
+  # The system agent, because there is no home-manager here to run one.
+  programs.gnupg.agent = {
+    enable = true;
+    pinentryPackage = pkgs.pinentry-curses;
+  };
+
   # `L+` replaces a gpg.conf gnupg wrote itself on first run rather than leaving
   # it in place. Key generation is unaffected: that workflow runs against its own
   # throwaway GNUPGHOME with the guide's config.
