@@ -34,7 +34,10 @@ description = "Follow the feature-plan skill's Design section: approach, alterna
 id = "premises"
 title = "Cross-examine the design's premises for {{ticket}}"
 needs = ["design"]
-description = "List every load-bearing premise in the design as verified / inferred / assumed. Confirm or refute code and tool-behavior claims with file:line or a named probe; hand domain claims with no rule issue to the user. Fold corrections into the epic's design with --design-file, print a 3-5 bullet summary, then stop the turn and ask the user to sign off."
+description = """
+Follow the feature-plan skill's Premises section: mark every load-bearing premise verified / inferred / assumed, then dispatch the premise-reviewer agent with the bare premise list. Fold corrections into the epic's design with --design-file, and record every finding with a status under '## Premise findings' in the epic's notes with --append-notes.
+
+Close this step only when no finding is Still present. Print the summary with every Accepted and Deferred finding, then stop the turn and ask the user to sign off."""
 
 [[steps]]
 id = "breakdown"

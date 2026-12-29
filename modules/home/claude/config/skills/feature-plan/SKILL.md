@@ -17,7 +17,7 @@ and its phase tasks are what last.
 | Field / issue            | Holds                                                                         |
 | ------------------------ | ----------------------------------------------------------------------------- |
 | Epic `--design`          | **Design** — approach, alternatives, files, edge cases, out of scope          |
-| Epic notes               | The implementation preamble and the phase list, as approved at the chunk gate |
+| Epic notes               | Premise findings, then the preamble and phase list approved at the chunk gate |
 | Epic `--acceptance`      | The risk-ordered QA checklist, checked off during testing                     |
 | One child task per phase | That phase's steps, verification commands, and checkpoint                     |
 | One human gate per phase | Blocks phase N+1 until the user has reviewed and committed phase N            |
@@ -185,12 +185,29 @@ no fallback is a research request, not a design.
 
 ## Premises (step `premises`)
 
-List every load-bearing premise in the design and mark it `verified` / `inferred` /
-`assumed`. Code and tool-behavior claims are confirmed or refuted with `file:line` or a named
-probe; a negative claim names the search that was run. Domain claims with no rule issue go
-to the user. Fold corrections into the design with `--design-file`, then print a 3–5 bullet
-summary — approach, files affected, key edge cases, any `assumed` rules — name the `breakdown`
-gate, and stop the turn.
+1. **List** every load-bearing premise in the design and mark it `verified` / `inferred` /
+   `assumed`. Code and tool-behavior claims cite `file:line` or a named probe; a negative claim
+   names the search that was run.
+2. **Dispatch the `premise-reviewer` agent** with the project root, the ticket text, the numbered
+   premises, and the titles and states of the epic's domain rules. Send the premises bare: no
+   marks, no evidence, no design. It is there to disagree, and your reasoning would anchor it.
+3. **Check what comes back.** Open the cited line before relying on a refutation, and run the
+   probes you can. Domain questions go through `domain-register`, never settled here.
+4. **Record** each premise that was refuted, unsettled, or missing in the epic's notes with
+   `--append-notes`, under `## Premise findings`, one line each:
+   `<#> — <status> — <evidence, reason or ticket> — changed the design: yes/no`
+
+   | Status        | Means                                                                     |
+   | ------------- | ------------------------------------------------------------------------- |
+   | Fixed         | The design was corrected with `--design-file`, or a probe settled it      |
+   | Superseded    | The design no longer rests on this premise                                |
+   | Accepted      | The design keeps it anyway, with the reason                               |
+   | Deferred      | Moved to a ticket; give the ID                                            |
+   | Still present | Undecided. **Do not ask for sign-off while any finding is in this state** |
+
+Then print a 3–5 bullet summary — approach, files affected, key edge cases, any `assumed` rules —
+followed by every Accepted and Deferred finding with its reason, since the user is signing those
+off too. Name the `breakdown` gate, and stop the turn.
 
 ## Breakdown (step `breakdown`, behind the design gate)
 
@@ -288,6 +305,7 @@ The next phase stays out of `bd ready` until the user commits and resolves its g
 ## Revising mid-flight
 
 A design change goes to `bd update <epic> --design-file <file>`, never to a new plan file.
+Re-run the premises step on the new or changed premises only.
 If it changes the phases, propose the new list in chat and get it approved before touching
 tasks. Then close or re-scope the open phase tasks, create new ones with their gates the
 same way materialize does, and re-run `~/.claude/skills/feature-plan/check-gates.sh <epic>`.
@@ -359,7 +377,7 @@ anything that deviated from the design go to the QA task with `--append-notes`.
 | Alternatives       | Two or more, each with a one-line rejection reason — or an explicit note that the space was not open |
 | Files              | Exhaustive. If implementation deviates, the design is revised, not quietly widened                   |
 | Edge cases         | The five minimum cases above, each with its handling                                                 |
-| Premises           | Every load-bearing claim marked; code claims cite `file:line` or a probe                             |
+| Premises           | Every load-bearing claim marked and reviewed by `premise-reviewer`; no finding Still present         |
 | Domain assumptions | Every `assumed` rule surfaced; no `blocked` rule outstanding                                         |
 | Out of scope       | Explicit, and distinguished from "why not X in v1"                                                   |
 | Open questions     | Each has a fallback                                                                                  |
