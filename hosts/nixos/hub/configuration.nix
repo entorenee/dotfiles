@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   nixos-hardware,
   ...
@@ -91,6 +92,16 @@
 
     [url "git@github.com:"]
       insteadOf = https://github.com/
+  '';
+
+  # Also for root, whose agent is not home-manager's: gnupg on Linux has no
+  # built-in pinentry path, and curses needs GPG_TTY because git pipes gpg's
+  # stdin. skyler's own ~/.gnupg/gpg-agent.conf and zsh init override both.
+  environment.etc."gnupg/gpg-agent.conf".text = ''
+    pinentry-program ${lib.getExe pkgs.pinentry-curses}
+  '';
+  environment.interactiveShellInit = ''
+    export GPG_TTY=$(tty)
   '';
 
   # Kernel comes from the mainline pin in roles/nixos/pi.nix. The profile above stays
