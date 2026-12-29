@@ -39,11 +39,14 @@ if [ "${1:-}" = --selftest ]; then
   cat >"$TMP/bin/bd" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
-list) exit "${STUB_LIST_RC:-0}" ;;
 gate)
+  [ "${STUB_RC:-0}" -eq 0 ] || exit "$STUB_RC"
   [ "$2 $3 $4" = "check --type=timer --json" ] || exit 9
   [ -n "${STUB_SLEEP:-}" ] && exec sleep "$STUB_SLEEP"
-  printf '{"checked":2,"resolved":%s,"schema_version":1}\n' "${STUB_RESOLVED:-0}"
+  # Real bd prints these text lines to stdout ahead of the JSON.
+  printf '○ fx-1: pending - expires in 1h0m0s\n\n'
+  printf 'Checked 2 gates: %s resolved, 0 escalated, 0 errors\n' "${STUB_RESOLVED:-0}"
+  printf '{\n  "checked": 2,\n  "resolved": %s,\n  "schema_version": 1\n}\n' "${STUB_RESOLVED:-0}"
   ;;
 esac
 STUB
@@ -69,7 +72,7 @@ STUB
 
   check "no-bd: silent" "$TMP/repo" "" BD_TIMER_GATES_BD=/nonexistent/bd
   check "not a git repo: silent" "$TMP/plain" ""
-  check "no beads database: silent" "$TMP/repo" "" STUB_LIST_RC=1
+  check "no beads database: silent" "$TMP/repo" "" STUB_RC=1
   check "nothing expired: silent" "$TMP/repo" ""
   check "one expired: reported" "$TMP/repo" \
     "bd: 1 expired timer gate(s) closed; their issues are now in bd ready." STUB_RESOLVED=1
@@ -105,10 +108,8 @@ git rev-parse --show-toplevel >/dev/null 2>&1 || exit 0
 out=$(mktemp "${TMPDIR:-/tmp}/bd-timer-gates.XXXXXX" 2>/dev/null) || exit 0
 trap 'rm -f "$out"' EXIT
 
-(
-  "$BD" list --limit 1 || exit 1
-  exec "$BD" gate check --type=timer --json >"$out"
-) </dev/null >/dev/null 2>&1 &
+# Exits non-zero where there is no beads database, so no separate probe.
+"$BD" gate check --type=timer --json </dev/null >"$out" 2>/dev/null &
 job=$!
 (
   sleep "$LIMIT"
@@ -118,7 +119,8 @@ dog=$!
 
 if wait "$job"; then
   kill "$dog" 2>/dev/null
-  n=$(jq -r '.resolved // 0' "$out" 2>/dev/null)
+  # Even with --json, bd prints text lines before the JSON object.
+  n=$(sed -n '/^{/,$p' "$out" | jq -r '.resolved // 0' 2>/dev/null)
   if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
     echo "bd: $n expired timer gate(s) closed; their issues are now in bd ready."
   fi
