@@ -172,9 +172,6 @@ in {
       };
       env = {
         DISABLE_AUTOUPDATER = "1";
-        # The sandbox proxy binds 127.0.0.1 only; Node 18+ tries IPv6 first and
-        # fails before falling back.
-        NODE_OPTIONS = "--dns-result-order=ipv4first";
         MY_AGENT_ARTIFACTS_ROOT = artifactsRoot;
       };
       autoCompactWindow = "auto";
@@ -231,8 +228,9 @@ in {
         "pnpm dlx npm-check-updates*"
         "pnpm dlx ncu*"
         "pnpm exec ncu*"
-        # Same IPv6-first problem as NODE_OPTIONS above, but Go has no knob: gh
-        # dials the proxy at [::1] and every call fails with `proxyconnect`.
+        # On macOS a sandboxed gh fails every network call with `x509: OSStatus
+        # -26276`, probably because Go verifies certificates through a system
+        # service Seatbelt blocks. Linux is unaffected (measured 2026-12-29).
         # Safe because this governs only sandbox network/fs — permissions.deny
         # still blocks gh writes.
         "gh *"
@@ -240,8 +238,8 @@ in {
         # sandbox decision, so `gh *` alone never matches. Both forms have to be
         # listed. Neither spares a non-bare gh (see the note above the list),
         # which runs sandboxed and works only because hosts.yml is readable
-        # there — and then only for local subcommands, since anything touching
-        # the network still dies on the IPv6 proxy.
+        # there — and then, on macOS, only for local subcommands, since anything
+        # touching the network fails certificate verification.
         "rtk gh *"
         # Nix needs the daemon socket, which the sandbox blocks. Read-only
         # evaluation only: builds, rebuilds, and `nix run`/`develop`/`shell`/
