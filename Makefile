@@ -1,8 +1,11 @@
 .PHONY: help rebuild generations switch-gen cleanup fmt fmt-check lint check \
-	hooks airgap-image uptime-image uptime-switch friction-remote
+	hooks airgap-image uptime-image uptime-switch friction-remote work
 
 # Hostname or IP of the uptime-kuma Pi Zero, used by uptime-switch.
 UPTIME_HOST ?= uptime
+
+# Host whose issues `work` lists; override to plan for another machine.
+WORK_HOST ?= $(shell hostname -s)
 
 # The friction log's checkout and the ssh alias that reaches it with the agenix
 # deploy key rather than the Yubikey. Both restate
@@ -167,6 +170,19 @@ friction-remote:
 	fi
 	@echo "origin -> $$(git -C "$(FRICTION_ROOT)" remote get-url origin)"
 
+## List bd issues in progress on any host, then those ready on this one (override WORK_HOST)
+work:
+	@# bd ready omits in_progress issues, which hides work awaiting a check on another host.
+	@active="$$(bd list --status=in_progress --limit 0 --json)" && \
+	ready="$$(bd ready --limit 0 --json)" || exit 1; \
+	fmt='def hosts: [(.labels // [])[] | select(startswith("host:")) | ltrimstr("host:")]; \
+		def row: "  P\(.priority)  \(.id)  [\(hosts | if . == [] then "any" else join(", ") end)]  \(.title)"; '; \
+	echo "In progress (all hosts):"; \
+	printf '%s' "$$active" | jq -r "$$fmt"'.[] | row'; \
+	echo; \
+	echo "Ready on $(WORK_HOST):"; \
+	printf '%s' "$$ready" | jq -r --arg host "$(WORK_HOST)" \
+		"$$fmt"'.[] | select(hosts | . == [] or index($$host) != null) | row'
 
 help:
 	@awk '/^## / \
