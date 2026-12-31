@@ -52,5 +52,4 @@ build-doctor 2026-12-27 unadopted hester-prynne
 code-hygiene 2026-12-27 unadopted hester-prynne
 dependency-upgrades 2026-12-27 unadopted hester-prynne
 evidence-analysis-core 2026-12-27 unadopted hester-prynne
-friction-briefing 2026-12-27 unadopted hester-prynne
 friction-capture 2026-12-27 unadopted hester-prynne
