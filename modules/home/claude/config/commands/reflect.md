@@ -53,7 +53,7 @@ A candidate you cannot justify in one sentence is a candidate to ask about, not 
 
 Memory and the friction log are not alternatives: memory changes how a future session _works_, the friction log records what the effort _cost_ and what changed in response. One event can warrant both. Route to the log only when there is a cost and an adaptation to state — otherwise it is a memory entry.
 
-Memory lives in the per-project directory keyed by cwd. In a git worktree, write project- and repo-wide entries to the **default-branch** worktree's memory dir so they survive the branch; keep only branch-scoped notes local. (The dotfiles repo does not use worktrees, so this does not apply there.)
+Memory lives in the per-project directory keyed by cwd. In a git worktree, write project- and repo-wide entries to the **default-branch** worktree's memory dir so they survive the branch; keep only branch-scoped notes local.
 
 **Promotion.** If a memory keeps getting exercised across three or more sessions, it has outgrown memory. Propose moving it — a _fact_ to `CLAUDE.md`, a _repeatable procedure_ to a skill — and delete the memory once promoted, rather than keeping both.
 

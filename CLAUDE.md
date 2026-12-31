@@ -98,6 +98,18 @@ that already lost it needs a one-time `! sudo scutil --set HostName <attr-name>`
 **Do not re-enable `targets.darwin.copyApps.enable` or add a GUI `.app` to `home.packages` on a
 Mac.** The copy step wipes every App Management grant; see `README.md`.
 
+## Worktree or main
+
+Overrides the global worktree rule, in this repo only. Edit `main` directly when all three hold;
+otherwise propose a worktree:
+
+- It is one commit, and the approach is already clear.
+- It can be checked without a rebuild, or a bad rebuild is harmless and easy to roll back.
+- `main` has no uncommitted changes in the files it touches.
+
+Always use a worktree for hooks, permissions, sandbox, secrets, login/boot config, and
+`feature-plan` work. Say which one applies in one line, then proceed; do not ask.
+
 ## Formatting and linting
 
 | Task                            | Command                                             |
