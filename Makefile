@@ -175,8 +175,8 @@ work:
 	@# bd ready omits in_progress issues, which hides work awaiting a check on another host.
 	@active="$$(bd list --status=in_progress --limit 0 --json)" && \
 	ready="$$(bd ready --limit 0 --json)" || exit 1; \
-	fmt='def hosts: [(.labels // [])[] | select(startswith("host:")) | ltrimstr("host:")]; \
-		def row: "  P\(.priority)  \(.id)  [\(hosts | if . == [] then "any" else join(", ") end)]  \(.title)"; '; \
+	fmt='def hosts: [(.labels // [])[] | select(startswith("host:")) | ltrimstr("host:")];'; \
+	fmt="$$fmt"' def row: "  P\(.priority)  \(.id)  [\(hosts | if . == [] then "any" else join(", ") end)]  \(.title)"; '; \
 	echo "In progress (all hosts):"; \
 	printf '%s' "$$active" | jq -r "$$fmt"'.[] | row'; \
 	echo; \
