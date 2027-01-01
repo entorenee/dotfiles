@@ -1,6 +1,6 @@
 ---
 name: backlog-review
-description: Use when reviewing a whole ticket project or backlog rather than one ticket — auditing whether an active feature's tickets match what actually shipped, finding duplicated or superseded tickets, or asking which of a stale backlog's items are still real. Produces a report; it does not change the backlog. NOT for triaging your own recent activity (use asana-review) and NOT for planning work from a single ticket (use asana-plan).
+description: Use when reviewing a whole ticket project or backlog rather than one ticket — auditing whether an active feature's tickets match what actually shipped, finding duplicated or superseded tickets, or asking which of a stale backlog's items are still real. Produces a report; it does not change the backlog. NOT for triaging your own recent activity (use asana-review, work repo only) and NOT for planning work from a single ticket (use asana-plan in the work repo, feature-plan elsewhere).
 ---
 
 # Backlog Review
@@ -31,8 +31,6 @@ outside that guarantee and is entered only when the user separately asks for it.
 
 ## When NOT to Use
 
-- Triaging your own recently-active tasks → `asana-review`.
-- Planning implementation from one ticket → `asana-plan`.
 - Digesting an error tracker → `error-triage`.
 - Root-causing a measured regression → `regression-analysis`.
 

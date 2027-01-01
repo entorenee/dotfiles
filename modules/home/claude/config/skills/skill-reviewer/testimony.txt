@@ -1,51 +1,18 @@
-# The fourth arm: the user said so.
-#
-# The other three arms in inventory.sh read machine records. This one records
-# what the user reported when a machine arm was wrong, so the same wrong
-# conclusion cannot be reached twice.
-#
-# On 2026-08-12 an inventory built from the direct arm alone reported six skills
-# as never used. The user corrected it: dead-code-survey, error-triage, and
-# evidence-consolidation had all run, composed inside regression-analysis and
-# analytics-friction-analysis runs, which the direct arm cannot see. Two of
-# those three still leave no artifact of their own, so without this file they
-# would read as no-evidence on every future run.
-#
-# On 2026-08-17, with all four arms running, the user corrected it a second
-# time: regression-analysis has run at least once. That one matters more than
-# the first three, because regression-analysis is an *entry point* — nothing
-# composes it — and it still left no trace in any machine arm. So the gap is not
-# only "composed skills are invisible". A directly-invoked skill can be invisible
-# too, if the session predates the archive or the workflow was followed without
-# the Skill tool. Treat every machine count as a floor, and ask.
+# What the user said about a unit's use, for when the machine records in
+# inventory.sh cannot tell. Only claims the user made directly, never inferences.
 #
 # Format: <unit> <YYYY-MM-DD> <what-was-reported> [<host>]
-# <host> is `hostname -s` of the one machine the claim is about; no host means it
-# holds everywhere. This file syncs to every machine, so name the host unless the
-# user answered for all of them. inventory.sh ignores lines for other hosts. The
-# columns split on whitespace, so the report is one hyphenated token.
+#   what-was-reported  one hyphenated token; columns split on whitespace.
+#                      Starting it with `unadopted` means "has not been used".
+#   host               `hostname -s` of the machine the claim is about. Omit it
+#                      only if the user answered for every machine.
 #
-# Add a line only for a claim the user made directly. Never for an inference.
-#
-# A note beginning `unadopted` is the inverse claim: the user confirmed the unit
-# has NOT been used. That is still testimony and still worth recording, because
-# it is the difference between "we asked, the answer was no" and "no data" —
-# and only the second one deserves to be asked about again.
-#
-# Testimony can be overtaken by evidence, and an `unadopted` line is the kind
-# that goes stale: a unit not yet adopted on the day it was recorded may well be
-# adopted a week later. The verdict ranking already handles the reading — a real
-# session outranks testimony, so such a unit reports `used` — but the VIA column
-# keeps quoting the note, so the file still says "unadopted" about something the
-# run count refutes. **Replace the line rather than appending beside it**, dated
-# to the day the user confirmed the change, and keep one line per unit per host:
-# a second line for the same pair silently wins on file order rather than on
-# recency. A line for this host beats one with no host.
+# One line per unit per host: replace a line, never append beside it. Delete a
+# line once a recorded session covers it.
 
 regression-analysis 2026-08-17 run-at-least-once-leaving-no-record-in-any-machine-arm
 error-triage 2026-08-12 run-composed-inside-regression-or-analytics-review
 evidence-consolidation 2026-08-12 run-composed-inside-regression-or-analytics-review
-skill-reviewer 2026-08-12 run-inline-against-pre-pr-autonomous-and-investigate
 analytics-friction-analysis 2026-12-27 unadopted hester-prynne
 backlog-review 2026-12-27 unadopted hester-prynne
 build-doctor 2026-12-27 unadopted hester-prynne
