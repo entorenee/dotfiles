@@ -35,6 +35,7 @@ case "${1:-}" in
 esac
 
 CONFIG_DIR="${SKILL_CONFIG_DIR:-$HOME/.local/state/dotfiles/active/modules/home/claude/config}"
+DEPLOYED_DIR="${SKILL_DEPLOYED_DIR:-$HOME/.claude/skills}"
 TRANSCRIPTS="${SKILL_TRANSCRIPT_DIR:-$HOME/.claude/projects}"
 # Guarded, not defaulted: a wrong root finds nothing and reports every
 # report-writing skill as unused.
@@ -201,6 +202,40 @@ corpus_scan() { # $1 = archive root, $2 = unreadable list, $3 = truncated list
 
   printf '%s\t%s\t%s\n' "$n" \
     "$(wc -l <"$unreadable" | tr -d ' ')" "$(wc -l <"$truncated" | tr -d ' ')"
+}
+
+# Skills in the checkout that this host does not deploy (my.claude.excluded, or
+# added since the last rebuild). A project can ship its own skill under an
+# excluded name, and runs are matched by name, so listing these would credit the
+# project's runs to this repo's copy.
+#
+# No match at all means the wrong directory, not a host that excludes
+# everything, so nothing is filtered and the status says why.
+deployed_filter() { # $1 = deployed dir, $2 = skipped list, stdin = skill names; kept names on stdout
+  local dir="$1" skipped="$2" u all="" kept=""
+  : >"$skipped"
+  while IFS= read -r u; do
+    [ -n "$u" ] || continue
+    all="$all$u"$'\n'
+    if [ -e "$dir/$u/SKILL.md" ]; then
+      kept="$kept$u"$'\n'
+    else
+      printf '%s\n' "$u" >>"$skipped"
+    fi
+  done
+  if [ -z "$kept" ]; then
+    : >"$skipped"
+    kept="$all"
+  fi
+  printf '%s' "$kept"
+}
+
+deployed_status() { # $1 = deployed dir, $2 = skipped list
+  if ! ls "$1"/*/SKILL.md >/dev/null 2>&1; then
+    echo "unfiltered:no-deployed-skills"
+  else
+    echo "skipped:$(wc -l <"$2" | tr -d ' ')"
+  fi
 }
 
 # Testimony arm: the lines of testimony.txt that apply to one host.
@@ -419,6 +454,31 @@ if [ "$MODE" = selftest ]; then
   hcheck "a line for this host beats a later unscoped one" "u=2026-01-01/unadopted," host-a \
     'u 2026-01-01 unadopted host-a\nu 2026-01-02 ran-once\n'
 
+  # Deployed filter.
+  dcheck() { # $1 = label, $2 = expected "kept|skipped|status", $3 = deployed dir
+    local got
+    got=$(printf 'alpha\nbeta\n' | deployed_filter "$3" "$T/skipped.txt" | tr '\n' ',')
+    got="$got|$(tr '\n' ',' <"$T/skipped.txt")|$(deployed_status "$3" "$T/skipped.txt")"
+    if [ "$got" = "$2" ]; then
+      pass=$((pass + 1))
+      printf '  ok    %s\n' "$1"
+    else
+      fail=$((fail + 1))
+      printf '  FAIL  %s — expected "%s", got "%s"\n' "$1" "$2" "$got"
+    fi
+  }
+
+  mkdir -p "$T/dep/all/alpha" "$T/dep/all/beta" "$T/dep/one/alpha" "$T/dep/none"
+  : >"$T/dep/all/alpha/SKILL.md"
+  : >"$T/dep/all/beta/SKILL.md"
+  : >"$T/dep/one/alpha/SKILL.md"
+  dcheck "every deployed skill is kept" "alpha,beta,||skipped:0" "$T/dep/all"
+  dcheck "a skill this host excludes is skipped and named" "alpha,|beta,|skipped:1" "$T/dep/one"
+  dcheck "a missing deployed dir filters nothing and says so" \
+    "alpha,beta,||unfiltered:no-deployed-skills" "$T/dep/missing"
+  dcheck "an empty deployed dir filters nothing and says so" \
+    "alpha,beta,||unfiltered:no-deployed-skills" "$T/dep/none"
+
   printf '\n%d passed, %d failed\n' "$pass" "$fail"
   [ "$fail" -eq 0 ] || exit 1
   exit 0
@@ -430,7 +490,7 @@ fi
 # Derive edges from invocation language, never by grepping for names: a name in
 # a "NOT for this, use X" line is a disclaimer, not an edge.
 # --------------------------------------------------------------------------
-cat >"$WORK/composition.txt" <<'EOF'
+cat >"$WORK/composition-all.txt" <<'EOF'
 evidence-analysis-core analytics-friction-analysis
 evidence-analysis-core error-triage
 evidence-analysis-core regression-analysis
@@ -442,17 +502,21 @@ code-hygiene pre-pr
 comment-review code-hygiene
 domain-register feature-plan
 domain-register investigate
-permission-audit config-health
 EOF
 
 # --------------------------------------------------------------------------
 # Units.
 # --------------------------------------------------------------------------
+NOT_DEPLOYED="$WORK/not-deployed.txt"
 {
-  ls -1 "$CONFIG_DIR/skills"
+  ls -1 "$CONFIG_DIR/skills" | sed 's#/$##' | deployed_filter "$DEPLOYED_DIR" "$NOT_DEPLOYED"
   ls -1 "$CONFIG_DIR/commands" | sed 's/\.md$//'
-} |
-  sed 's#/$##' | sort -u >"$WORK/units.txt"
+} | sort -u >"$WORK/units.txt"
+DEPLOYED_STATUS=$(deployed_status "$DEPLOYED_DIR" "$NOT_DEPLOYED")
+
+# An edge through a skill this host does not run is a run of some other copy.
+awk 'FNR == NR { unit[$1] = 1; next } ($1 in unit) && ($2 in unit)' \
+  "$WORK/units.txt" "$WORK/composition-all.txt" >"$WORK/composition.txt"
 
 # Corpus arm — see corpus_scan() above for why the last line is the test.
 CORPUS_UNREADABLE="$WORK/corpus-unreadable.txt"
@@ -808,6 +872,7 @@ awk -F'\t' '
 if [ "$MODE" = json ]; then
   jq -R -s --arg root "$ART_ROOT" --arg tx "$TRANSCRIPTS" --arg ls "$LEDGER_STATUS" \
     --arg ras "$REVIEW_ARM_STATUS" \
+    --arg ds "$DEPLOYED_STATUS" --rawfile nd "$NOT_DEPLOYED" \
     --rawfile ps "$WORK/project-skills.tsv" \
     --argjson cs "$(printf \
       '{"scanned":%d,"unreadable":%d,"truncated":%d,"grep_errors":%d}' \
@@ -815,6 +880,8 @@ if [ "$MODE" = json ]; then
       "$CORPUS_GREP_ERR")" '
     { artifact_root: $root, transcripts: $tx, ledger_status: $ls,
       review_arm_status: $ras, corpus_status: $cs,
+      deployed_status: $ds,
+      not_deployed: ($nd | split("\n") | map(select(length > 0))),
       project_skills: ($ps | split("\n") | map(select(length > 0) | split("\t") | {
         name:     .[0],
         sessions: (.[1] | tonumber),
@@ -846,6 +913,9 @@ $CORPUS_N_UNREADABLE unreadable, $CORPUS_N_TRUNCATED truncated"
 echo "# artifacts   : $ART_ROOT — $ART_N files across $REPO_N repo(s)"
 echo "# ledger      : $ART_ROOT/skill-reviewer/LEDGER.md — $LEDGER_STATUS"
 echo "# review arm  : Reviewed-on: trailers in $CONFIG_DIR — $REVIEW_ARM_STATUS"
+echo "# deployed    : $DEPLOYED_DIR — $DEPLOYED_STATUS"
+[ -s "$NOT_DEPLOYED" ] &&
+  echo "# not deployed here, so not listed: $(paste -sd' ' "$NOT_DEPLOYED")"
 echo
 {
   printf 'UNIT\tSESS\tSUB\tRUNS\tFILES\tLAST RUN\tREVIEWED\tANYWHERE\tSINCE\tVIA\tVERDICT\n'
