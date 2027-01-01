@@ -1,6 +1,6 @@
 ---
 name: config-health
-description: Use for a periodic health check of the Claude Code harness itself — settings.json symlink integrity, dead permission rules, hook registration, instruction-document coherence (CLAUDE.md contradicting itself, its neighbour, or the live config), plus the permission-audit and fewer-permission-prompts analyses merged into one classified report. Orchestrates config-level checks only; NOT for product-code health (dependency-upgrades, error-triage).
+description: Use for a periodic health check of the Claude Code harness itself — settings.json symlink integrity, dead permission rules, hook registration, instruction-document coherence (CLAUDE.md contradicting itself, its neighbour, or the live config), plus recorded permission denials and the fewer-permission-prompts analysis, merged into one classified report. Also use when permission prompts or denials feel excessive. Orchestrates config-level checks only; NOT for product-code health (dependency-upgrades, error-triage).
 ---
 
 # Config Health
@@ -8,8 +8,8 @@ description: Use for a periodic health check of the Claude Code harness itself �
 An orchestrator over the checks that tell you whether this **Claude Code
 installation** is working as configured — not whether your product code is
 healthy. It runs two sets of deterministic checks (config state, and the
-coherence of the instruction documents themselves), fans out the two
-transcript-analysis skills, and merges everything into one report where every
+coherence of the instruction documents themselves), fans out two
+transcript analyses, and merges everything into one report where every
 finding carries its evidence class and its fix.
 
 This skill is **read-only except for Nix files you approve at the end.** It
@@ -22,13 +22,11 @@ commits.
 - A periodic "is my setup still sound?" pass.
 - Permission prompts feel excessive and you want the full picture, not one angle.
 - After adding several skills, commands, or hooks — drift accumulates silently.
-- Before deciding whether to tighten permission mode.
 - After a round of edits to `CLAUDE.md` — a rule added to one section routinely
   contradicts one three sections down, and both readings stay defensible.
 
 ## When NOT to Use
 
-- One specific question about permission mode → `permission-audit` directly.
 - Building an allowlist on a **new machine** with no history → `fewer-permission-prompts`.
 - Changing one setting or adding one hook → edit the Nix source and rebuild:
   `modules/home/claude/default.nix` for base, `hosts/darwin/fw-skyler/claude.nix`
@@ -46,8 +44,8 @@ digraph config_health {
   rankdir=TB;
   "0. Insights pre-step (opt-out)" -> "1. Deterministic checks (inline)";
   "1. Deterministic checks (inline)" -> "1b. Instruction-doc coherence (inline)";
-  "1b. Instruction-doc coherence (inline)" -> "2. Build shared corpus once";
-  "2. Build shared corpus once" -> "3. Fan out: 2x sonnet subagents";
+  "1b. Instruction-doc coherence (inline)" -> "2. Denial census (inline)";
+  "2. Denial census (inline)" -> "3. Fan out: 2x sonnet subagents";
   "3. Fan out: 2x sonnet subagents" -> "4. Classify + rank (main, opus)";
   "4. Classify + rank (main, opus)" -> "5. Report";
   "5. Report" -> "6. Offer Nix edits (confirmation-gated)";
@@ -219,35 +217,28 @@ One class is **permanently uncovered and the report must say so**: a conflict be
 a document and the harness's own built-in instructions. Deciding it needs the harness
 prompt as an input, which nothing here has. State the gap; a guessed answer is worse.
 
-## Step 2 — Build the shared corpus once
-
-Both analysis skills scan `~/.claude/projects/**/*.jsonl`. That is the single
-largest cost in this skill, and running it twice is pure waste. Build the tagged
-corpus once, into scratchpad:
+## Step 2 — Denial census (inline)
 
 ```bash
-SK="$HOME/.claude/skills/permission-audit"
-OUT="<scratchpad>/tagged.json"
-cd "$HOME/.claude/projects" && find . -name '*.jsonl' -print0 \
-  | xargs -0 cat 2>/dev/null | jq -s -f "$SK/mode-attribution.jq" > "$OUT"
+bash "$HOME/.claude/skills/skill-reviewer/signals.sh" --denials
 ```
 
-The corpus is a file path, so it costs nothing in context regardless of size.
-Pass `$OUT` to both subagents in Step 3.
-
-`permission-audit` consumes this directly (it is that skill's own Step 1 output).
-`fewer-permission-prompts` is a built-in with its own methodology — tell its
-subagent the corpus exists and to prefer it, but treat reuse there as best-effort
-and do not claim the scan was deduplicated if it re-scanned anyway.
+It groups every recorded denial, subagent sessions included, into buckets with the
+commonest command shapes in each. Do not re-derive it. Save the output to the
+scratchpad and pass that path to the denial subagent in Step 3.
 
 ## Step 3 — Fan out (two `sonnet` subagents, read-only)
 
 Dispatch both in a **single message** so they run concurrently.
 
-| Subagent                        | Model    | Tools                    | Returns                                                          |
-| ------------------------------- | -------- | ------------------------ | ---------------------------------------------------------------- |
-| Runs `permission-audit`         | `sonnet` | `Bash, Read, Grep, Glob` | Raw findings: counts, example commands, denial→replacement pairs |
-| Runs `fewer-permission-prompts` | `sonnet` | `Bash, Read, Grep, Glob` | Candidate allow patterns with frequencies                        |
+| Subagent                        | Model    | Tools                    | Returns                                                                              |
+| ------------------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| Reviews the recorded denials    | `sonnet` | `Bash, Read, Grep, Glob` | Per bucket: counts, full example commands, causing segment, denial→replacement pairs |
+| Runs `fewer-permission-prompts` | `sonnet` | `Bash, Read, Grep, Glob` | Candidate allow patterns with frequencies                                            |
+
+Tell the denial subagent to read
+`$HOME/.claude/skills/config-health/references/permission-denials.md` first, then work
+from the saved census.
 
 **Why `sonnet`:** both steps are mechanical extraction over a large corpus —
 run committed `jq`/`grep`, tabulate, return examples. High volume, low judgment.
@@ -262,9 +253,10 @@ main `opus` context in Step 4.
 creates a shadow config that silently overrides the declarative one. Denying the
 tool prevents it; an instruction not to write only asks nicely.
 
-**Instruct both subagents to stop before their terminal prompts.** Each skill
-ends by asking the user to apply its findings. A subagent cannot prompt the user,
-so that step either dies or turns into a silent write. Tell each one explicitly:
+**Instruct both subagents to stop before any terminal prompt.**
+`fewer-permission-prompts` ends by asking the user to apply its findings. A
+subagent cannot prompt the user, so that step either dies or turns into a silent
+write. Tell each one explicitly:
 return findings, apply nothing, prompt for nothing. This skill owns the single
 consolidated prompt in Step 6.
 
@@ -274,16 +266,21 @@ counts. See Step 4 for why.
 ## Step 4 — Classify and rank (main context, `opus`)
 
 Sort every finding — from every source above, however many ran — into exactly one
-bucket. This is `permission-audit`'s Step 3 rule, applied report-wide because
-findings now arrive from several places rather than one:
+bucket:
 
 - **Missing allowlist entry** — a legitimate operation with no matching rule.
-  Fix: propose a narrow `permissions.allow` pattern.
+  Fix: propose a narrow `permissions.allow` pattern, after the checks in
+  `references/permission-denials.md` § Before proposing a rule.
 - **Behaviour to correct** — an operation that violates a documented rule and
   should never have been issued (`node -e` to read a file, relative
   `node_modules/.bin/` paths). Fix: **do not allowlist it.** These prompt
   _correctly_. A high count means auto mode suppressed the feedback that would
   have corrected the habit; the remedy is a CLAUDE.md rule or a hook.
+- **Sandbox boundary** — the sandbox refused it. No allow rule can bypass it, and
+  widening it is a hardening decision. Report it; never offer it in Step 6.
+- **Auto-mode check** — `automode-blocked` or `automode-unavailable`. Fix: report
+  the blocked action, or the hook or other cause the denial text names. Never an
+  allow rule.
 - **Config defect** — a Step 1 `FAIL`. Fix: repair the Nix config.
 - **Document defect** — a Step 1b `FAIL`, or a rubric finding. Fix: **a proposed
   wording, never an applied edit.** These are the findings most likely to be
@@ -293,24 +290,24 @@ findings now arrive from several places rather than one:
   prose is precisely the wrong repair.
 
 Misfiling the second bucket as the first is the primary failure mode of this
-skill, and its blast radius is larger than `permission-audit`'s alone: it
-converts a behavioural problem into permanently loosened permissions across the
-whole config. This is why the ranking call never goes to a cheaper tier.
+skill: it converts a behavioural problem into permanently loosened permissions
+across the whole config. This is why the ranking call never goes to a cheaper tier.
 
 Then tag each finding with its **evidence class**, and keep the classes visually
 separate in the report:
 
 | Class           | Source                                                             | How to state it                                                                      |
 | --------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| **Fact**        | Step 1 and Step 1b `FAIL` lines                                    | Assert plainly. Verified off disk.                                                   |
-| **Inference**   | permission-audit, fewer-permission-prompts                         | _Always_ hedged. See below.                                                          |
+| **Fact**        | Step 1 and Step 1b `FAIL` lines; denial counts                     | Assert plainly. Verified off disk.                                                   |
+| **Inference**   | fewer-permission-prompts                                           | _Always_ hedged. See below.                                                          |
 | **Behavioural** | `/insights`, denial→replacement pairs, `doc-unenforced` candidates | Points at a rule or hook, never at a permission.                                     |
 | **Reading**     | the instruction-doc rubric                                         | Quote both sides. A contradiction asserted without both quotations is not a finding. |
 
 **The inference caveat is mandatory and non-negotiable.** An approved permission
 prompt leaves _no trace whatsoever_ in the transcripts. You therefore cannot
-count prompts you approved — every frequency claim from Steps 2–3 is inferred
-from rule matching, never measured. State this in the report body, not only in a
+count prompts you approved — every claim about how often something
+prompted is inferred from rule matching, never measured. Recorded denials are
+the exception: those are counts. State this in the report body, not only in a
 footnote. Two prior sessions in this repo asserted a prompt cause with no
 recorded denial and shipped a workaround for a non-problem.
 
@@ -339,8 +336,10 @@ absolute path, and summarize inline. Order sections by actionability:
 5. **Behaviour to correct** — with the proposed CLAUDE.md rule or hook. Never a
    permission change. The `doc-unenforced` candidate list belongs here, named as a
    handoff to `skill-reviewer` rather than as findings.
-6. **Coverage** — whether `/insights` was included or skipped, which tier ran the
-   fan-out, whether the corpus was shared or re-scanned, whether Step 1b ran in
+6. **Denials with no rule to add** — sandbox boundary and auto-mode findings, with
+   counts and the cause the denial text names.
+7. **Coverage** — whether `/insights` was included or skipped, which tier ran the
+   fan-out, whether Step 1b ran in
    `CHECKOUT` or `LIVE` mode, and anything not checked. The harness-conflict class
    is permanently uncovered and belongs here every run, not only when someone asks.
 
